@@ -1,0 +1,636 @@
+{
+  "name": "Deal Complexity Classification Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "opportunityCreated"
+      },
+      "type": "n8n-nodes-base.salesforceTrigger",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        96
+      ],
+      "id": "29456623-f6e1-4f16-90d8-aed4f4a3c94f",
+      "name": "Trigger - New Opportunity",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "zURAnSyQUqBC1dro",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "SELECT Id, Name, Amount, OwnerId, Customization__c, AccountId, Processed__c  \nFROM Opportunity \nWHERE OwnerId = '005gL00000HJCmrQAH' \nLIMIT 1"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        96
+      ],
+      "id": "09582548-cb8a-4f8c-a240-4ce89b4b1f3b",
+      "name": "Fetch Opportunity Details",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "zURAnSyQUqBC1dro",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b4fa15db-5618-4a83-b720-b36f30bb3ea6",
+              "leftValue": "={{ $json.Processed__c }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        96
+      ],
+      "id": "f221f2b1-a0f4-45d4-9280-70d73b6940d6",
+      "name": "Check If Not Processed"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        80
+      ],
+      "id": "04713c6a-f6cf-4dec-83fa-1e2bf22db0e3",
+      "name": "Prepare Opportunity Data"
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "limit": 10,
+        "options": {
+          "conditionsUi": {
+            "conditionValues": [
+              {
+                "field": "AccountId",
+                "operation": "=equal",
+                "value": "={{$json[\"AccountId\"]}}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        320,
+        240
+      ],
+      "id": "6be85e37-11dd-4f12-9013-c00cbd666e45",
+      "name": "Fetch Related Contacts",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "zURAnSyQUqBC1dro",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "search",
+        "query": "=SELECT Id, Quantity, UnitPrice, OpportunityId FROM OpportunityLineItem WHERE OpportunityId = '{{$json[\"Id\"]}}'"
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -32
+      ],
+      "id": "1aa2d904-fbc5-4c85-aa7d-2d609d696303",
+      "name": "Fetch Opportunity Products",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "zURAnSyQUqBC1dro",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        528,
+        96
+      ],
+      "id": "5755783b-babc-4581-9496-95e511295b16",
+      "name": "Combine Contacts & Products"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Separate data\nconst contacts = items.filter(i => i.json.Id && !i.json.UnitPrice);\nconst products = items.filter(i => i.json.UnitPrice !== undefined);\n\n// Calculations\nconst contactsCount = contacts.length;\nconst productsCount = products.length;\n\nconst totalProductValue = products.reduce((sum, p) => {\n  return sum + (p.json.UnitPrice || 0);\n}, 0);\n\n// Return only calculated values\nreturn [{\n  json: {\n    contacts: contactsCount,\n    products: productsCount,\n    totalProductValue\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        96
+      ],
+      "id": "3e2965b8-2b93-4f10-be38-445e0661169f",
+      "name": "Calculate Deal Metrics"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a sales operations expert.\n\nClassify deal complexity based on:\n- Deal amount\n- Number of stakeholders\n- Number of products\n- Total product value\n- Customization level\n\nGuidelines:\n- High: Large deal OR many stakeholders OR many products OR high total product value OR high customization\n- Medium: Moderate deal size, moderate stakeholders/products/value, or medium customization\n- Low: Small deal with few stakeholders/products/value and low customization\n\nInput:\nDeal Name: {{ $('Fetch Opportunity Details').item.json.Name }}\nAmount: {{ $('Fetch Opportunity Details').item.json.Amount }}\nStakeholders: {{$json[\"contacts\"]}}\nProducts: {{$json[\"products\"]}}\nTotal Product Value: {{$json[\"totalProductValue\"]}}\nCustomization:{{ $('Fetch Opportunity Details').item.json.Customization__c }}\n\nReturn STRICT JSON:\n{\n  \"complexity\": \"Low/Medium/High\",\n  \"reason\": \"short explanation\",\n  \"actions\": [\"action1\", \"action2\"]\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        976,
+        96
+      ],
+      "id": "0dfba128-1354-46ea-994e-7371257d23cc",
+      "name": "Classify Deal Complexity (AI)"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        976,
+        288
+      ],
+      "id": "564dde57-9ac1-4657-a815-3f6cc850cc15",
+      "name": "AI Model (Groq)",
+      "credentials": {
+        "groqApi": {
+          "id": "u1hEC7VmCMZZwf9Q",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $json.output || $json.text || \"\";\n\n// Extract JSON safely\nlet parsed;\n\ntry {\n  parsed = JSON.parse(response);\n} catch (e) {\n  // fallback if AI adds extra text\n  const match = response.match(/\\{[\\s\\S]*\\}/);\n  parsed = match ? JSON.parse(match[0]) : {};\n}\n\nreturn [{\n  json: {\n    complexity: parsed.complexity || \"Medium\",\n    reason: parsed.reason || \"No clear reason provided\",\n    actions: parsed.actions || [\"Review deal manually\"]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        96
+      ],
+      "id": "cbdef8ab-5157-4e92-818d-2ff684982a41",
+      "name": "Parse AI Response"
+    },
+    {
+      "parameters": {
+        "resource": "opportunity",
+        "operation": "update",
+        "opportunityId": "={{$node[\"Fetch Opportunity Details\"].json[\"Id\"]}}",
+        "updateFields": {
+          "customFieldsUi": {
+            "customFieldsValues": [
+              {
+                "fieldId": "=Processed__c",
+                "value": "={{ true }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        96
+      ],
+      "id": "83c3a236-62d2-4a3f-9a8e-be3a8b2e6ef0",
+      "name": "Mark Opportunity as Processed",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "zURAnSyQUqBC1dro",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "task",
+        "status": "Not Started",
+        "additionalFields": {
+          "description": "=Deal:{{ $('Fetch Opportunity Details').item.json.Name }}\n\nAmount: {{ $('Fetch Opportunity Details').item.json.Amount }}\n\nComplexity:{{ $('Parse AI Response').item.json.complexity }}\n\nReason: {{ $('Parse AI Response').item.json.reason }}\n\nActions: {{ $('Parse AI Response').item.json.actions }}",
+          "subject": "=Deal Complexity: {{ $('Parse AI Response').item.json.complexity }}",
+          "whatId": "={{ $('Fetch Opportunity Details').item.json.Id }}"
+        }
+      },
+      "type": "n8n-nodes-base.salesforce",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        96
+      ],
+      "id": "d4bb1b71-749c-442e-8309-515a17791780",
+      "name": "Create Follow-up Task",
+      "credentials": {
+        "salesforceOAuth2Api": {
+          "id": "zURAnSyQUqBC1dro",
+          "name": "Salesforce account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=Deal Processed Successfully\n\nDeal: {{ $('Fetch Opportunity Details').item.json.Name }}\nAmount: {{ $('Fetch Opportunity Details').item.json.Amount }}\n\nComplexity:{{ $('Parse AI Response').item.json.complexity }}\n\nReason: {{ $('Parse AI Response').item.json.reason }}\n\nActions: {{ $('Parse AI Response').item.json.actions }}\n\n{{$now}}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        2208,
+        96
+      ],
+      "id": "05c928ff-0843-4748-a4d1-26448f324859",
+      "name": "Send Success Notification (Slack)",
+      "webhookId": "d4acdeb1-4726-4c2b-9a18-1d1363de9e20",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "FnCEKJNZAs84gdDJ",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "= No New Opportunities to Process \nAll deals are already processed \nChecked at: {{ $now }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        -160,
+        368
+      ],
+      "id": "c8ce122b-c93f-429c-9ea1-26679d400571",
+      "name": "Send No Data Notification (Slack)",
+      "webhookId": "52a78f66-e25b-461c-a525-da48db7ab56a",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "FnCEKJNZAs84gdDJ",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Deal Complexity Classification Engine\n\n# How It Works\n\nThis workflow automates the classification of deal complexity from Salesforce opportunities. It fetches opportunity details, checks if the deal is already processed, and gathers related data like contacts and products. It then calculates key deal metrics such as number of stakeholders, products, and total product value.\n\nBased on these inputs, AI classifies the deal into Low, Medium, or High complexity with a reason and suggested actions. The workflow updates the opportunity as processed, creates a follow-up task, and sends a Slack notification with the final output. This reduces manual effort and ensures consistent deal evaluation.\n\n# Setup Steps\n\n 1. Connect Salesforce\nAuthenticate Salesforce and configure trigger\n\n 2. Configure Opportunity Fetch\n  Ensure required fields are included\n\n 3. Configure Data Processing\n  Set logic for contacts and products\n\n 4. Configure AI Model\n  Connect model and define prompt\n\n 5. Setup Task & Notifications\n  Configure Salesforce task and Slack\n\n 6. Test Workflow\n Run and verify classification output",
+        "height": 752,
+        "width": 528
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1344,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "f8556fe4-9575-4cfb-9d4b-aac4f79bd57a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Opportunity Fetch & Validation\n\nTriggers when a new opportunity is created in Salesforce and fetches all required deal details. It ensures that only unprocessed opportunities are considered to avoid duplication. If no new or unprocessed data is found, a Slack notification is sent indicating no deals to process. This step prepares the base data required for further processing in the workflow.",
+        "height": 608,
+        "width": 720,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -720,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "70b92102-4d11-44a0-8623-623a2f8ed8dc",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Data Collection & Combination\n\nFetches related contacts (stakeholders) and opportunity products linked to the deal. It combines both datasets into a single flow to ensure all relevant deal information is available in one place for analysis.",
+        "height": 608,
+        "width": 624,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        48,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "a9268a64-f741-45e8-8420-7e8ca2ab8fd7",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Deal Metrics, AI Classification & Parsing\n\nCalculates key deal metrics such as number of stakeholders, number of products, and total product value to understand deal scale. These inputs are passed to AI for classifying deal complexity into Low, Medium, or High along with reason and actions. The response is then parsed to extract structured fields for further processing.",
+        "height": 512,
+        "width": 720,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        720,
+        -96
+      ],
+      "typeVersion": 1,
+      "id": "6a7ec192-e6f9-4a44-bfcb-23ff1b9f7496",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Final Processing & Notifications\n\nMarks the opportunity as processed in Salesforce to avoid reprocessing. Creates a follow-up task with complexity details, reason, and actions for the sales team. Finally, sends a Slack notification with complete deal insights to ensure visibility and quick decision-making.",
+        "height": 448,
+        "width": 736,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1600,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "79472fa6-a38e-47b6-9630-a124658e5376",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "088ac02a-15cf-4bbb-9ce9-998b0c068b70",
+              "name": "complexity",
+              "value": "={{ $json.complexity }}",
+              "type": "string"
+            },
+            {
+              "id": "411d7110-d811-4540-9e92-5577d1531639",
+              "name": "reason",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "b24a3f47-6fe6-4f3d-b1da-3dc28dc1e195",
+              "name": "actions",
+              "value": "={{ $json.actions }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1632,
+        96
+      ],
+      "id": "11290418-7f01-431c-a45f-bc77a388d448",
+      "name": "Format AI Output"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger - New Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Fetch Opportunity Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Opportunity Details": {
+      "main": [
+        [
+          {
+            "node": "Check If Not Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Not Processed": {
+      "main": [
+        [
+          {
+            "node": "Prepare Opportunity Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send No Data Notification (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Opportunity Data": {
+      "main": [
+        [
+          {
+            "node": "Fetch Related Contacts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Opportunity Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Related Contacts": {
+      "main": [
+        [
+          {
+            "node": "Combine Contacts & Products",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Fetch Opportunity Products": {
+      "main": [
+        [
+          {
+            "node": "Combine Contacts & Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Contacts & Products": {
+      "main": [
+        [
+          {
+            "node": "Calculate Deal Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Deal Metrics": {
+      "main": [
+        [
+          {
+            "node": "Classify Deal Complexity (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Deal Complexity (AI)": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Model (Groq)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Deal Complexity (AI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Format AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Opportunity as Processed": {
+      "main": [
+        [
+          {
+            "node": "Create Follow-up Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Follow-up Task": {
+      "main": [
+        [
+          {
+            "node": "Send Success Notification (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Success Notification (Slack)": {
+      "main": [
+        []
+      ]
+    },
+    "Format AI Output": {
+      "main": [
+        [
+          {
+            "node": "Mark Opportunity as Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7650d66e-8ffb-4bab-aea5-a1aff2c7594f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5fadec9514dd18505f5c4cf329af6b1954c9b6401d11aafa450e51d5f37ff5ad"
+  },
+  "id": "WFNuWGv0un3viRZD",
+  "tags": []
+}

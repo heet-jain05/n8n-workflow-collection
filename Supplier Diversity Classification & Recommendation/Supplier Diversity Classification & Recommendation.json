@@ -1,0 +1,632 @@
+{
+  "name": "Diversity & Inclusion Supplier Identification Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "supplier-onboarding",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -352,
+        0
+      ],
+      "id": "8fc2fd3e-f285-4940-a21a-f4e27754323f",
+      "name": "Supplier Data",
+      "webhookId": "b86b3d6f-b139-409b-bce6-992ba873c7af"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f570722c-325b-4734-b7b6-da61bafb6f87",
+              "name": "suppliers_list",
+              "value": "={{ $json.body.suppliers }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "309ce95c-0a65-4f7a-b295-3e4a17c67769",
+      "name": "Extract Supplier List"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "suppliers_list",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        112,
+        0
+      ],
+      "id": "d927f875-d469-4797-abb5-885dd9b4a18f",
+      "name": "Split Suppliers"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an enterprise procurement intelligence system specializing in supplier diversity classification.\n\nTask:\nAnalyze the given supplier and classify its diversity status based on available attributes such as name, category, country, and typical industry patterns.\n\nSupplier Details:\n- Name: {{$json.supplier_name}}\n- Category: {{$json.category}}\n- Country: {{$json.country}}\n\nInstructions:\n- Classify the supplier into ONE of the following:\n  - Minority Owned\n  - Women Owned\n  - Small Business\n  - Not Diverse\n\n- Assign the most appropriate certification:\n  - MBE (Minority Business Enterprise)\n  - WBE (Women Business Enterprise)\n  - MSME (Micro, Small and Medium Enterprise)\n  - None\n\n- Generate a diversity_score between 0 and 100:\n  - 0–30 → Low diversity likelihood\n  - 31–60 → Moderate\n  - 61–100 → High\n\n- Provide clear reasoning based on:\n  - Industry patterns\n  - Country-specific context\n  - Naming signals (if relevant)\n  - Business size assumptions\n\nIMPORTANT:\nReturn STRICT JSON only (no explanation outside JSON)\n\nFormat:\n\n{\n  \"diversity_status\": \"\",\n  \"certification\": \"\",\n  \"diversity_score\": 0,\n  \"reasoning\": \"\"\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        0
+      ],
+      "id": "a8360072-5fea-464c-93f5-a04dc565c750",
+      "name": "Diversity Classification AI"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        320,
+        144
+      ],
+      "id": "23068007-9584-43ed-9ac6-8bad773d9cac",
+      "name": "LLM (Classification)",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "heet-p-grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map((item, index) => {\n  let parsed = {};\n\n  // Parse AI output if present\n  if (item.json.output) {\n    try {\n      parsed = JSON.parse(item.json.output);\n    } catch (e) {}\n  }\n\n  // Get ORIGINAL supplier data from Split Out node\n  const original = $items(\"Split Suppliers\")[index].json;\n\n  return {\n    json: {\n      // original supplier data\n      ...original,\n\n      // AI classification\n      ...parsed,\n\n      // timestamp\n      processed_at: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "20a15da3-48ce-4a40-9b9b-a95844feb311",
+      "name": "Merge Classification Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "31d8beb0-1153-409b-81fa-92a8d6e9f8dc",
+              "leftValue": "={{$json.diversity_status}}",
+              "rightValue": "Not Diverse",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "13ef7247-b9ad-4a85-a153-b9e0f64ce63c",
+              "leftValue": "={{$json.diversity_score}}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        912,
+        0
+      ],
+      "id": "83ca9751-dfee-49e3-ab1f-dff843c5580e",
+      "name": "Low Diversity Filter"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a49a081-43a3-4398-8620-9b042743293b",
+              "name": "supplier_name",
+              "value": "={{$json.supplier_name}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1168,
+        -16
+      ],
+      "id": "91a2e2a9-97c5-4afe-a908-922f0572750d",
+      "name": "Prepare Recommendation Input"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an enterprise procurement assistant.\n\nA supplier has been identified with low diversity.\n\nSupplier Details:\n- Name: {{$json.supplier_name}}\n- Category: {{$json.category}}\n- Country: {{$json.country}}\n- Diversity Status: {{$json.diversity_status}}\n- Diversity Score: {{$json.diversity_score}}\n\nTask:\nRecommend ONLY ONE best alternative supplier that improves diversity.\n\nRules:\n- Same category\n- Same country or region\n- Prefer:\n  - Women-owned\n  - Minority-owned\n  - Small businesses (MSME)\n\nIMPORTANT:\n- Return ONLY ONE recommendation\n- Do NOT return multiple items\n- Do NOT generate diversity_score again\n- Do NOT generate diversity_status again\n\nReturn STRICT JSON only:\n\n{\n  \"recommendation\": {\n    \"supplier_name\": \"\",\n    \"diversity_type\": \"\",\n    \"certification\": \"\",\n    \"region\": \"\",\n    \"reason\": \"\"\n  }\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1376,
+        -16
+      ],
+      "id": "6eaf149a-b195-4246-ade0-34576e378329",
+      "name": "Supplier Recommendation AI"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        128
+      ],
+      "id": "b0f38971-b099-419d-a93d-5ba0cb885726",
+      "name": "LLM (Recommendation)",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "heet-p-grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  let raw = item.json.output;\n\n  // remove ```json if present\n  if (raw) {\n    raw = raw.replace(/```json/g, \"\").replace(/```/g, \"\").trim();\n  }\n\n  let parsed = {};\n  try {\n    parsed = JSON.parse(raw);\n  } catch (e) {\n    return { json: {} };\n  }\n\n  const rec = parsed.recommendation || {};\n\n  return {\n    json: {\n      // original supplier\n      supplier_name: item.json.supplier_name,\n      supplier_id: item.json.supplier_id,\n      category: item.json.category,\n      country: item.json.country,\n      diversity_status: item.json.diversity_status,\n      diversity_score: item.json.diversity_score,\n\n      // recommendation\n      recommendation_name: rec.supplier_name,\n      diversity_type: rec.diversity_type,\n      certification: rec.certification,\n      region: rec.region,\n      reason: rec.reason\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -16
+      ],
+      "id": "39895127-5ee9-4002-90c0-a2c4b3be2714",
+      "name": "Format Recommendation Output"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "34f48b16-6e3b-80bf-ada2-f21673dd5848",
+          "mode": "list",
+          "cachedResultName": "Supplier",
+          "cachedResultUrl": "https://www.notion.so/34f48b166e3b80bfada2f21673dd5848"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Name|title",
+              "title": "={{ $('Prepare Recommendation Input').item.json.supplier_name }}"
+            },
+            {
+              "key": "Supplier ID|rich_text",
+              "textContent": "={{ $('Prepare Recommendation Input').item.json.supplier_id }}"
+            },
+            {
+              "key": "Category|rich_text",
+              "textContent": "={{ $('Prepare Recommendation Input').item.json.category }}"
+            },
+            {
+              "key": "Country|rich_text",
+              "textContent": "={{ $('Prepare Recommendation Input').item.json.country }}"
+            },
+            {
+              "key": "Diversity Status|select",
+              "selectValue": "={{ $('Prepare Recommendation Input').item.json.diversity_status }}"
+            },
+            {
+              "key": "Replacement Type|rich_text",
+              "textContent": "={{ $json.diversity_type }}"
+            },
+            {
+              "key": "Replacement Certification|rich_text",
+              "textContent": "={{ $json.certification }}"
+            },
+            {
+              "key": "Replacement Region|rich_text",
+              "textContent": "={{ $json.region }}"
+            },
+            {
+              "key": "Action|rich_text",
+              "textContent": "={{ $json.reason }}"
+            },
+            {
+              "key": "Diversity Score|number",
+              "numberValue": "={{ $('Prepare Recommendation Input').item.json.diversity_score }}"
+            },
+            {
+              "key": "Replace Supplier|rich_text",
+              "textContent": "={{ $json.recommendation_name }}"
+            }
+          ]
+        },
+        "blockUi": {
+          "blockValues": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1984,
+        -16
+      ],
+      "id": "f6c06d84-5146-43bd-86e1-b5bafafcd1b8",
+      "name": "Store in Notion",
+      "credentials": {
+        "notionApi": {
+          "id": "pF2sFIrYCeErBVkg",
+          "name": "heet-p-notion"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "Supplier Diversity Alert – Action Recommended",
+        "emailType": "text",
+        "message": "=Dear Team,\n\nA supplier has been identified with a low diversity score and may require replacement to align with our inclusive sourcing objectives.\n\nSupplier Details:\n- Name: {{ $json.name }}\n- Category: {{ $json.property_category }}\n- Country: {{ $json.property_country }}\n- Diversity Status: {{ $json.property_diversity_status }}\n- Diversity Score: {{ $json.property_diversity_score }}\n\nRecommended Alternative:\n- Supplier: {{ $json.property_replace_supplier }}\n- Diversity Type: {{ $json.property_replacement_type }}\n- Certification: {{ $json.property_replacement_certification }}\n- Region: {{ $json.property_replacement_region }}\n\nRationale:\n{{ $json.property_action }}\n\nPlease review and take appropriate action.\n\nBest regards,  \nProcurement Intelligence System",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        -16
+      ],
+      "id": "738ee2db-210d-45ac-b1aa-d03e70a3cf6c",
+      "name": "Send Email Alert",
+      "webhookId": "dcf9b2ef-7d46-4651-97ce-6267ad52ba01",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "heet-p-gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=Supplier Diversity Alert\n\nA supplier requires attention due to low diversity alignment.\n\nSupplier: {{ $('Store in Notion').item.json.property_name }}\nCategory:  {{ $('Store in Notion').item.json.property_category }}\nScore: {{ $('Store in Notion').item.json.property_diversity_score }}\n\nRecommended Replacement:  \n{{ $('Store in Notion').item.json.property_replace_supplier }}\nType: {{ $('Store in Notion').item.json.property_replacement_type }}\nRegion:{{ $('Store in Notion').item.json.property_replacement_region }} \n\nReason:  \n{{ $('Store in Notion').item.json.property_action }}\n\n Please review and proceed with necessary action.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        2464,
+        -16
+      ],
+      "id": "3903b380-8d57-40a1-98bd-5983dda6bddb",
+      "name": "Send Slack Alert",
+      "webhookId": "5cceb5fe-f319-4f01-9586-96d5e5e08f23",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "heet-p-slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"success\",\n  \"message\": \"Supplier processed successfully\",\n  \"supplier\": \"{{$json.supplier_name}}\",\n  \"recommendation\": \"{{$json.recommendation_name}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2688,
+        -16
+      ],
+      "id": "1895d1b7-cbcc-4302-9816-f70b5eabf748",
+      "name": "API Response"
+    },
+    {
+      "parameters": {
+        "content": "# Supplier Diversity Recommendation Workflow\n\n## How It Works\n\nThis workflow automates supplier diversity evaluation and recommendation based on supplier attributes such as category, country, and inferred ownership patterns. It begins by receiving supplier data via an API and splitting the dataset into individual supplier records for parallel processing. \n\nEach supplier is analyzed using AI to classify diversity status, assign a certification, and generate a diversity score. The workflow then filters suppliers that do not meet diversity criteria or fall below a defined threshold. For these suppliers, a second AI model generates a suitable alternative supplier that improves diversity while maintaining category and regional alignment.\n\nThe output is structured and standardized before being stored in a Notion database for tracking and reporting. Notifications are sent to stakeholders through email and Slack to ensure visibility and timely action. This enables automated, data-driven supplier diversity improvement with minimal manual intervention.\n\n## Setup Steps\n\n1. Configure Webhook Trigger  \nSet up API endpoint to receive supplier data  \n\n2. Extract Supplier Data  \nParse incoming request and isolate supplier list  \n\n3. Split Supplier Records  \nConvert supplier array into individual items  \n\n4. Configure AI Classification  \nSet up diversity classification prompt and model  \n\n5. Merge Data  \nCombine original supplier data with AI output  \n\n6. Configure Filtering Logic  \nDefine conditions for low diversity suppliers  \n\n7. Setup Recommendation AI  \nGenerate alternative suppliers with improved diversity  \n\n8. Format Output  \nParse and structure recommendation data  \n\n9. Configure Notion Storage  \nMap fields and store results in database  \n\n10. Setup Notifications  \nSend alerts via Email and Slack  \n\n11. Configure API Response  \nReturn final status and recommendation  \n\n## How to Use\n\nSend supplier data to the webhook endpoint in JSON format. The workflow will automatically evaluate each supplier, identify low-diversity cases, generate recommendations, store results, and notify stakeholders. This ensures continuous monitoring and improvement of supplier diversity across procurement operations.",
+        "height": 944,
+        "width": 784
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1248,
+        -368
+      ],
+      "typeVersion": 1,
+      "id": "eb260367-4d90-4f93-a6a7-7adb91d91eae",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger & Data Ingestion\n\nThe workflow begins by receiving supplier data through an API. The incoming data is processed and converted into individual supplier records, enabling independent and scalable processing for each supplier.",
+        "height": 352,
+        "width": 608,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -368,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "2f57fc61-aaad-478a-a324-20a1f47278a1",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Data Processing & Classification\n\nEach supplier is analyzed using AI to determine diversity status, certification, and a diversity score. The AI output is then combined with the original supplier data to form a complete and structured dataset.",
+        "height": 448,
+        "width": 544,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        272,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "3144eb97-d41d-4f31-ae32-00352bc9c177",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Decision & Recommendation\n\nSuppliers are evaluated against predefined diversity criteria. Those that do not meet the required diversity standards are identified for further action. \nFor such suppliers, an AI model generates a suitable alternative that improves diversity while maintaining alignment with category and regional requirements. This ensures that recommendations are both relevant and actionable.",
+        "height": 448,
+        "width": 768,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        864,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "2ac7f297-ff14-4808-94de-6510f6a4f56f",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Output Formatting & Storage\n\nThe AI response is cleaned and structured into usable fields. The final data, including supplier details and recommendations, is then stored in a centralized database for tracking and analysis.",
+        "height": 352,
+        "width": 432,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1696,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "70ac8768-6c64-42c5-a24d-3739b5b14077",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Notifications & Response\n\nStakeholders are notified with supplier details and recommended actions through communication channels. A final response is also returned to confirm successful processing and completion of the workflow.",
+        "height": 320,
+        "width": 640,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2176,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "2309c121-98e7-481e-bb63-ec74b5ec3c96",
+      "name": "Sticky Note5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Supplier Data": {
+      "main": [
+        [
+          {
+            "node": "Extract Supplier List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Supplier List": {
+      "main": [
+        [
+          {
+            "node": "Split Suppliers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Suppliers": {
+      "main": [
+        [
+          {
+            "node": "Diversity Classification AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diversity Classification AI": {
+      "main": [
+        [
+          {
+            "node": "Merge Classification Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM (Classification)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Diversity Classification AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Classification Data": {
+      "main": [
+        [
+          {
+            "node": "Low Diversity Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Low Diversity Filter": {
+      "main": [
+        [
+          {
+            "node": "Prepare Recommendation Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Recommendation Input": {
+      "main": [
+        [
+          {
+            "node": "Supplier Recommendation AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier Recommendation AI": {
+      "main": [
+        [
+          {
+            "node": "Format Recommendation Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM (Recommendation)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Supplier Recommendation AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Recommendation Output": {
+      "main": [
+        [
+          {
+            "node": "Store in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store in Notion": {
+      "main": [
+        [
+          {
+            "node": "Send Email Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack Alert": {
+      "main": [
+        [
+          {
+            "node": "API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9bb65a75-74be-49d7-959a-62939412bed5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9f24379abd1ca05a3f590fdaa874ca82fbc5e1188798d609d51d2a8f6bacb662"
+  },
+  "id": "J2jl1PxvJ7NOmLGT",
+  "tags": []
+}

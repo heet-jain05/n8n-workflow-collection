@@ -1,0 +1,24 @@
+# OS Files
+.DS_Store
+Thumbs.db
+
+# IDE Files
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Environment Files
+.env
+.env.*
+
+# Node Dependencies
+node_modules/
+
+# n8n local files
+.n8n/
+
+# Temporary files
+tmp/
+temp/

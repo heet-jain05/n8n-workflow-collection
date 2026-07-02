@@ -1,0 +1,635 @@
+{
+  "name": "Award Scenario Optimization",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rfx-complete",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-32, 0],
+      "id": "25e9ce33-5217-4063-ba5c-885e40c8c10c",
+      "name": "RFx Trigger",
+      "webhookId": "c601f9cd-15b9-4800-a4a3-b5347a2579ca"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "58f150c2-5323-429a-a1c8-637282dfe70c",
+              "name": "rfx_id",
+              "value": "={{ $json.body.rfx_id }}",
+              "type": "string"
+            },
+            {
+              "id": "79ffbf91-d99c-4c7d-801f-5e46758cd7bd",
+              "name": "suppliers",
+              "value": "={{ $json.body.suppliers }}",
+              "type": "array"
+            },
+            {
+              "id": "7f351c10-00c8-4dc0-8ff6-41faefeae733",
+              "name": "constraints",
+              "value": "={{$json.body.constraints}}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [208, 0],
+      "id": "336328cf-2ddd-4bb6-8450-4c64164af546",
+      "name": "Normalize RFx Input"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "acd8d8fb-8198-4873-ba80-2e5ce0b4bac7",
+              "leftValue": "={{$json.suppliers.length}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [448, 0],
+      "id": "79a611b6-0217-45f8-b42a-a0f735d893d2",
+      "name": "Validate Supplier Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = items[0].json;\n\nconst suppliers = data.suppliers || [];\n\n//  FIX 3: Safe constraints\nconst constraints = data.constraints || {\n  max_risk: Infinity,\n  max_lead_time: Infinity,\n  min_rating: 0\n};\n\n// ---------------- FILTER ----------------\nconst filtered = suppliers.filter(s =>\n  s.risk <= constraints.max_risk &&\n  s.lead_time <= constraints.max_lead_time &&\n  s.rating >= constraints.min_rating\n);\n\nconst finalList = filtered.length ? filtered : suppliers;\n\n//  FIX 4: Prevent divide by zero\nconst safe = (val) => val === 0 ? 1 : val;\n\nconst maxCost = safe(Math.max(...finalList.map(s => s.cost || 0)));\nconst maxRisk = safe(Math.max(...finalList.map(s => s.risk || 0)));\nconst maxLead = safe(Math.max(...finalList.map(s => s.lead_time || 0)));\nconst maxRating = safe(Math.max(...finalList.map(s => s.rating || 0)));\n\n// ---------------- SCORING ----------------\nconst scored = finalList.map(s => {\n  const score =\n    (1 - (s.cost || 0) / maxCost) * 0.5 +\n    (1 - (s.risk || 0) / maxRisk) * 0.2 +\n    (1 - (s.lead_time || 0) / maxLead) * 0.2 +\n    ((s.rating || 0) / maxRating) * 0.1;\n\n  return {\n    ...s,\n    score: Number(score.toFixed(3))\n  };\n});\n\n// ---------------- SCENARIOS ----------------\nconst bestCost = [...scored].sort((a, b) => a.cost - b.cost)[0] || {};\nconst lowestRisk = [...scored].sort((a, b) => a.risk - b.risk)[0] || {};\nconst balanced = [...scored].sort((a, b) => b.score - a.score)[0] || {};\n\nreturn [\n  {\n    json: {\n      rfx_id: data.rfx_id,\n      scenarios: {\n        best_cost: bestCost,\n        lowest_risk: lowestRisk,\n        balanced: balanced\n      },\n      suppliers_ranked: scored\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 16],
+      "id": "37b3ba45-c715-4e03-a0f2-ca99708c69b2",
+      "name": "Supplier Scoring & Scenario Engine"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "51b77dc2-11dd-4e82-b2c4-4d7f1ef5dc70",
+              "name": "rfx_id",
+              "value": "={{$json.rfx_id}}",
+              "type": "string"
+            },
+            {
+              "id": "8b83bfb2-3e8e-44af-aea4-ad87adc0e05e",
+              "name": "best_cost",
+              "value": "={{$json.scenarios.best_cost}}",
+              "type": "object"
+            },
+            {
+              "id": "cd820032-100a-473d-a0df-38af2026cfd2",
+              "name": "lowest_risk",
+              "value": "={{$json.scenarios.lowest_risk}}",
+              "type": "object"
+            },
+            {
+              "id": "561be7d0-8298-4336-a992-95f57627e9ac",
+              "name": "balanced",
+              "value": "={{$json.scenarios.balanced}}",
+              "type": "object"
+            },
+            {
+              "id": "76f254db-a388-47e1-8751-220c5cdf31dc",
+              "name": "suppliers",
+              "value": "={{$json.suppliers_ranked}}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1392, 16],
+      "id": "bc1b9b1f-e887-4b90-9b4f-611aa61639fd",
+      "name": "Prepare Data for AI Analysis"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior procurement consultant.\n\nAnalyze the supplier evaluation data and return ONLY a valid JSON object.\n\nDo NOT return text. Do NOT add explanation outside JSON.\n\nFormat:\n\n{\n  \"executive_summary\": \"...\",\n  \"cost_insight\": \"...\",\n  \"risk_insight\": \"...\",\n  \"trade_off\": \"...\",\n  \"final_recommendation\": \"...\"\n}\n\nRules:\n- Keep each field concise (1–2 lines)\n- Use USD for cost\n- Use \"days\" for lead time\n- Be professional and clear\n- Ensure JSON is valid\n\nData:\n{{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [1616, 16],
+      "id": "58f2b1ab-ca1d-41c0-af66-c3657fcfe355",
+      "name": "AI Procurement Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiData = $node[\"AI Procurement Analysis\"].json;\n\n// get string JSON from AI\nlet raw = aiData.output || \"\";\n\n// clean if extra spaces/newlines\nraw = raw.trim();\n\n// parse JSON safely\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  return [\n    {\n      json: {\n        error: \"Invalid JSON from AI\",\n        raw_output: raw\n      }\n    }\n  ];\n}\n\n// return structured data\nreturn [\n  {\n    json: {\n      rfx_id: $node[\"Prepare Data for AI Analysis\"].json[\"rfx_id\"],\n      executive_summary: parsed.executive_summary || \"\",\n      cost_insight: parsed.cost_insight || \"\",\n      risk_insight: parsed.risk_insight || \"\",\n      trade_off: parsed.trade_off || \"\",\n      final_recommendation: parsed.final_recommendation || \"\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1952, 16],
+      "id": "d500aa33-63aa-4a84-b2e7-8103b8646d5b",
+      "name": "Parse AI Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "eee93a17-dfc0-4fff-8e29-1b52534de44b",
+              "leftValue": "={{$json.executive_summary && $json.final_recommendation}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [2176, 16],
+      "id": "8d193bd5-c191-4a8b-9de4-a1fd61a5d931",
+      "name": "Validate AI Output"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=RFx Processing Failed | {{$node[\"Prepare Data for AI Analysis\"].json[\"rfx_id\"]}}\n\n━━━━━━━━━━━━━━━━━━\n\nStatus  \nProcessing could not be completed.\n\nAction  \nPlease review the input or try again later.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [2432, 368],
+      "id": "f7aa9e04-fa2f-4adb-af51-1e41ca2fa07f",
+      "name": "Send Failure Notification (AI Error)",
+      "webhookId": "d9225810-ec3c-49d3-a8f1-bdd4d66a3c46",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=RFx Processing Failed | Invalid Input\n\n━━━━━━━━━━━━━━━━━━\n\nStatus  \nNo supplier data was provided.\n\nAction  \nPlease provide at least one supplier in the request.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [640, 128],
+      "id": "65d992db-ca43-4264-af73-803f66dccb70",
+      "name": "Send Failure Notification (Invalid Input)",
+      "webhookId": "d9225810-ec3c-49d3-a8f1-bdd4d66a3c46",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"success\",\n  \"rfx_id\": \" {{ $('Validate AI Output').item.json.rfx_id }}\",\n  \"best_supplier\": \"{{ $('Store Results in Notion').item.json.property_best_supplier }}\",\n  \"message\": \"RFx processed successfully\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [2912, 0],
+      "id": "bf2341ea-9b37-4d34-9a94-cc52d757f2ee",
+      "name": "Return Success Response"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=RFx Evaluation Completed | {{ $('Parse AI Response').item.json.rfx_id }}\n\nRecommended Supplier: {{$node[\"Prepare Data for AI Analysis\"].json[\"balanced\"].name}}\n\n━━━━━━━━━━━━━━━━━━\n\nExecutive Summary  \n{{ $('Parse AI Response').item.json.executive_summary }}\n\nCost Insight  \n{{ $('Parse AI Response').item.json.cost_insight }}\n\nRisk Insight  \n{{ $('Parse AI Response').item.json.risk_insight }}\n\nTrade-off Analysis  \n{{ $('Parse AI Response').item.json.trade_off }}\n\n━━━━━━━━━━━━━━━━━━\n\nDecision \n{{ $('Parse AI Response').item.json.final_recommendation }}\n\n━━━━━━━━━━━━━━━━━━\nGenerated at: {{ new Date().toLocaleString() }}\n\n\n\n",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [2704, 0],
+      "id": "93db61b3-9ae6-451c-9323-8e3d9f76050e",
+      "name": "Send Success Notification (Slack)",
+      "webhookId": "9cce0ca1-0344-4018-96ee-ed46dfd422b2",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"error\",\n  \"rfx_id\": \"{{$node['Prepare Data for AI Analysis'].json['rfx_id']}}\",\n  \"message\": \"Processing could not be completed\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [2640, 368],
+      "id": "32214a8f-fc05-4396-948c-573bf33e750e",
+      "name": "Return Failure Response (AI Error)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"failed\",\n  \"message\": \"Invalid input: suppliers missing\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [832, 128],
+      "id": "26cead1f-d359-425d-b477-a679ecab0a0b",
+      "name": "Return Failure Response (Invalid Input)"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [1632, 192],
+      "id": "f389165a-94bb-4f8c-891e-758e37543a55",
+      "name": "LLM Model (Groq)",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Award Scenario Optimization\n\n# How It Works\n\nThis workflow automates supplier evaluation and award decision-making after RFx completion. It starts by capturing supplier inputs, constraints, and RFx details via webhook. The data is normalized and validated to ensure suppliers are available for processing.\nThe system processes supplier data received from the RFx request and filters suppliers based on constraints like risk, lead time, and rating.\n\nA scoring engine evaluates suppliers using weighted factors such as cost, risk, lead time, and performance rating. Based on this, multiple scenarios are generated including best cost, lowest risk, and a balanced optimal supplier.\nThe results are then analyzed using AI to generate business insights such as executive summary, cost and risk analysis, trade-offs, and final recommendation.\n\nThe structured output is validated, stored in Notion, and shared via Slack notifications. In case of errors, failure responses and alerts are triggered.\nThis ensures data-driven, optimized, and automated supplier award decisions with minimal manual effort.\n\n## Setup Steps\n\n1. Configure Webhook Trigger  \nSetup RFx input with suppliers and constraints  \n\n2. Setup Data Normalization  \nMap incoming request fields properly  \n\n3. Configure Validation Logic  \nEnsure supplier data is available  \n\n4. Configure Data Processing  \nEnsure supplier inputs are structured correctly  \n\n5. Configure Scoring Engine  \nDefine cost, risk, lead time, and rating weights  \n\n6. Setup AI Analysis  \nConnect LLM and define structured prompt  \n\n7. Configure Outputs  \nStore results in Notion and send Slack alerts  \n\n8. Test Workflow  \nRun end-to-end and verify scenarios and insights  \n\n## How to Use\n\nSend an RFx request with supplier data including cost, risk, lead time, and rating. The workflow evaluates suppliers and returns the best award decision along with key insights.",
+        "height": 976,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-592, -432],
+      "typeVersion": 1,
+      "id": "8829fa6a-947e-4cbf-9a19-62bb7a7a86ca",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger & Input Handling\n\nThe workflow starts when an RFx completion request is received via webhook. It captures supplier data, constraints, and RFx ID, ensuring all required inputs are structured properly for further processing.",
+        "height": 336,
+        "width": 384,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-48, -176],
+      "typeVersion": 1,
+      "id": "fec3a93a-016a-47e2-b1d9-8edee25069f5",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Data Validation & Error Handling\n\nValidates that supplier data exists before processing.If required input data is missing or invalid, a failure notification is triggered.A response is returned to indicate invalid input and prevent further execution.",
+        "height": 480,
+        "width": 704,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [400, -160],
+      "typeVersion": 1,
+      "id": "4647e830-1fa3-4c2f-b09c-104bd68c44cb",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Supplier Scoring & Scenario Generation\n\nSuppliers are filtered based on constraints and scored using multiple factors like cost, risk, lead time, and rating. The system generates key scenarios such as best cost, lowest risk, and balanced optimal supplier.",
+        "height": 496,
+        "width": 368,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1152, -208],
+      "typeVersion": 1,
+      "id": "f18717fe-f89d-48db-92ab-154c8f6bb48d",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## AI Analysis & Insights\n\nThe evaluated data is passed to AI, which generates structured insights including executive summary, cost and risk analysis, trade-offs, and final recommendation for decision-making.",
+        "height": 464,
+        "width": 720,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1584, -128],
+      "typeVersion": 1,
+      "id": "fa7bbd54-0893-49ba-8dd7-9d356e6dd47b",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Result & Success Handling\n\nThe final output is stored in a structured format for tracking and reference.\nA notification is sent to share the results, and a success response confirms the workflow completed successfully.",
+        "height": 368,
+        "width": 608,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [2448, -192],
+      "typeVersion": 1,
+      "id": "6f8631b5-3eca-42af-b5bf-0a8263882e1e",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## AI Error Handling\n\nIf the AI processing fails or returns invalid output, a failure notification is sent to alert stakeholders.\nA failure response is returned to indicate the issue and stop further processing.",
+        "height": 384,
+        "width": 496,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [2368, 208],
+      "typeVersion": 1,
+      "id": "74e43177-7389-450c-bffb-72525bb55b00",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "34948b16-6e3b-80f9-88bf-d2bad3618b2d",
+          "mode": "list",
+          "cachedResultName": "n8n-1",
+          "cachedResultUrl": "https://www.notion.so/34948b166e3b80f988bfd2bad3618b2d"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "RFx ID|title",
+              "title": "={{ $json.rfx_id }}"
+            },
+            {
+              "key": "Best Supplier|rich_text",
+              "textContent": "={{$node[\"Prepare Data for AI Analysis\"].json[\"balanced\"].name}}"
+            },
+            {
+              "key": "Executive Summary|rich_text",
+              "textContent": "={{$json.executive_summary}}"
+            },
+            {
+              "key": "Cost Insight|rich_text",
+              "textContent": "={{ $json.cost_insight }}"
+            },
+            {
+              "key": "Risk Insight|rich_text",
+              "textContent": "={{ $json.risk_insight }}"
+            },
+            {
+              "key": "Final Recommendation|rich_text",
+              "textContent": "={{ $json.final_recommendation }}"
+            },
+            {
+              "key": "Trade-off|rich_text",
+              "textContent": "={{ $json.trade_off }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [2496, 0],
+      "id": "32e4d305-b1f8-4238-98dc-811573b30c01",
+      "name": "Store Results in Notion",
+      "credentials": {
+        "notionApi": {
+          "id": "pF2sFIrYCeErBVkg",
+          "name": "notion"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RFx Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize RFx Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize RFx Input": {
+      "main": [
+        [
+          {
+            "node": "Validate Supplier Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Supplier Input": {
+      "main": [
+        [
+          {
+            "node": "Supplier Scoring & Scenario Engine",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Failure Notification (Invalid Input)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier Scoring & Scenario Engine": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data for AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "AI Procurement Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Procurement Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Validate AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI Output": {
+      "main": [
+        [
+          {
+            "node": "Store Results in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Failure Notification (AI Error)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Failure Notification (AI Error)": {
+      "main": [
+        [
+          {
+            "node": "Return Failure Response (AI Error)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Failure Notification (Invalid Input)": {
+      "main": [
+        [
+          {
+            "node": "Return Failure Response (Invalid Input)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Success Notification (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Return Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Model (Groq)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Procurement Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Results in Notion": {
+      "main": [
+        [
+          {
+            "node": "Send Success Notification (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8499df84-43b3-422d-a3c0-b124e58040b5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9f24379abd1ca05a3f590fdaa874ca82fbc5e1188798d609d51d2a8f6bacb662"
+  },
+  "id": "g1FhqFaUq5ShcfSu",
+  "tags": []
+}

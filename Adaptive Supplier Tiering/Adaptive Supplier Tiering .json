@@ -1,0 +1,1000 @@
+{
+  "name": "Adaptive Supplier Tiering",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [-288, 0],
+      "id": "11ba213d-4754-46b1-823f-a8768da39267",
+      "name": "Daily Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 717584904,
+          "mode": "list",
+          "cachedResultName": "supplier-details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=717584904"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [-80, 0],
+      "id": "6a01e5a2-b1ba-494b-99f0-614b82f91a08",
+      "name": "Fetch Supplier Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "682acde2-e4de-4a03-97a0-972ef8610b1c",
+              "leftValue": "={{ $json.processed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "3a2ecfc4-67fd-4753-a196-0c6b5d24d280",
+              "leftValue": "={{ $json.supplier_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [128, 0],
+      "id": "37fc111d-e81f-445a-abbd-7f0549779e05",
+      "name": "Filter Unprocessed Suppliers"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f76c3e8-6b0f-44ec-94f1-d5395efc554a",
+              "name": "annual_spend",
+              "value": "={{ $json.annual_spend || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "501f25a4-2935-419b-a4c5-7810e0355c96",
+              "name": "risk_score",
+              "value": "={{ $json.risk_score || 50 }}",
+              "type": "number"
+            },
+            {
+              "id": "347e4adb-4d17-4d9d-b43b-14abe88626d9",
+              "name": "performance_score",
+              "value": "={{ $json.performance_score || 50 }}",
+              "type": "number"
+            },
+            {
+              "id": "b1088ed1-9d57-4ca0-968e-4903406bfc3b",
+              "name": "current_tier",
+              "value": "={{ $json.current_tier || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "c9aa10cd-7b29-47f3-863f-a76fe848e846",
+              "name": "processed",
+              "value": "={{ $json.processed || \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [368, -96],
+      "id": "ba9d1a02-c31c-43b7-bc08-843a85ba7d3f",
+      "name": "Normalize Supplier Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "76d21f2b-b7c0-4415-9415-f7dd9343e4ab",
+              "leftValue": "={{ $json.annual_spend }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [576, -96],
+      "id": "d82d0b55-8586-41c8-bb9c-73362291ed57",
+      "name": "Validate Supplier Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const spend = Number(item.json.annual_spend);\n  const risk = Number(item.json.risk_score);\n  const performance = Number(item.json.performance_score);\n\n  // Normalization (based on your data scale)\n  const normalizedSpend = spend / 100000;\n  const normalizedRisk = risk / 100;\n  const normalizedPerformance = performance / 100;\n\n  // Weighted scoring\n  const score =\n    (0.5 * normalizedSpend) +\n    (0.3 * normalizedPerformance) -\n    (0.2 * normalizedRisk);\n\n  let tier = \"\";\n\n  if (score >= 0.7) {\n    tier = \"Strategic\";\n  } else if (score >= 0.4) {\n    tier = \"Preferred\";\n  } else {\n    tier = \"Transactional\";\n  }\n\n  return {\n    json: {\n      ...item.json,\n      score: Number(score.toFixed(2)),\n      new_tier: tier\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [832, -112],
+      "id": "b7d10862-110f-4b06-ab4a-193c4745dee4",
+      "name": "Calculate Supplier Score & Tier"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior procurement analyst.\n\nAnalyze the supplier and provide a concise, professional justification for the assigned tier.\n\nSupplier Details:\n- Name: {{ $json.name }}\n- Category: {{ $json.category }}\n- Annual Spend: {{ $json.annual_spend }}\n- Performance Score: {{ $json.performance_score }}\n- Risk Score: {{ $json.risk_score }}\n- Assigned Tier: {{ $json.new_tier }}\n\nInstructions:\n- Keep explanation 2–3 lines\n- Use formal business language\n- Reference spend, performance, and risk\n- Do NOT include any extra text\n\nReturn ONLY valid JSON:\n{\n  \"tier_reason\": \"your explanation\"\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [1040, -112],
+      "id": "916ddfa6-570b-4c3c-9f50-f751dcb9e585",
+      "name": "Generate Tier Justification (AI)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61387565-24cf-4da8-8ef3-e77844170186",
+              "name": "tier_reason",
+              "value": "={{ JSON.parse($json.output).tier_reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1360, -112],
+      "id": "8aa59ec2-ef94-4a0a-9e2f-7bfde006a239",
+      "name": "Extract Tier Reason"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c50b22e6-d2e1-4bf6-8f4c-124e7798b215",
+              "leftValue": "={{ $('Calculate Supplier Score & Tier').item.json.current_tier }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b0914153-5ffb-44af-8585-cbdea8518be6",
+              "leftValue": "={{ $('Calculate Supplier Score & Tier').item.json.current_tier }}",
+              "rightValue": "={{ $('Calculate Supplier Score & Tier').item.json.new_tier }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1536, -112],
+      "id": "5a0cd399-b5dc-4aca-8337-2f9180f0773a",
+      "name": "Check Tier Change"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 717584904,
+          "mode": "list",
+          "cachedResultName": "supplier-details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=717584904"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Normalize Supplier Data').item.json.row_number }}",
+            "tier_reason": "={{ $('Extract Tier Reason').item.json.tier_reason }}",
+            "processed": "Yes",
+            "current_tier": "={{ $('Calculate Supplier Score & Tier').item.json.new_tier }}"
+          },
+          "matchingColumns": ["row_number"],
+          "schema": [
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "annual_spend",
+              "displayName": "annual_spend",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "performance_score",
+              "displayName": "performance_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "risk_score",
+              "displayName": "risk_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "current_tier",
+              "displayName": "current_tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tier_reason",
+              "displayName": "tier_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed",
+              "displayName": "processed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1856, -256],
+      "id": "e5f5930b-a3b0-4c10-90fb-e231b60fc66b",
+      "name": "Update Supplier Record (Tier Changed)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "",
+        "subject": "=Supplier Tier Update –{{ $('Normalize Supplier Data').item.json.name }}",
+        "emailType": "text",
+        "message": "=Dear Team,\n\nThis is to inform you that the supplier tier classification has been updated following the latest evaluation.\n\nSupplier Details:\n- Name: {{ $('Normalize Supplier Data').item.json.name }}\n- Category: {{ $('Normalize Supplier Data').item.json.category }}\n\nTier Change:\n- Previous Tier: {{ $('Calculate Supplier Score & Tier').item.json.current_tier }}\n- New Tier: {{ $('Calculate Supplier Score & Tier').item.json.new_tier }}\n\nReason: {{ $json.Reason }}\n\n\nThis update is based on the assessment of supplier spend, performance metrics, and risk profile.\n\nPlease review and take any necessary actions as required.\n\nRegards,  \nProcurement Automation System",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [2272, -256],
+      "id": "516f855f-60b8-42b2-b2c0-be96ffcccd55",
+      "name": "Send Tier Update Email",
+      "webhookId": "70699b94-e732-40e6-ac23-506a9025bc41",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=Supplier Tier Update\n\nSupplier: {{ $('Calculate Supplier Score & Tier').item.json.name }}\nCategory: {{ $('Calculate Supplier Score & Tier').item.json.category }}\n\nPrevious Tier: {{ $('Calculate Supplier Score & Tier').item.json.current_tier || \"Not Assigned\" }}\nNew Tier: {{ $('Calculate Supplier Score & Tier').item.json.new_tier }}\n\nReason: {{ $('Extract Tier Reason').item.json.tier_reason }}\n\n\nThis update has been generated based on the latest evaluation of supplier spend, performance, and risk factors. Please review and take any necessary actions.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [2496, -256],
+      "id": "fdbe32b2-4161-4b1d-b8fc-7600e62a6f89",
+      "name": "Send Tier Update Slack Notification",
+      "webhookId": "f255513c-f115-4951-b5d6-f81d82b18c5a",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 717584904,
+          "mode": "list",
+          "cachedResultName": "supplier-details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=717584904"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Normalize Supplier Data').item.json.row_number }}",
+            "tier_reason": "No change in supplier tier. The current classification remains appropriate based on existing evaluation of spend, performance, and risk factors.",
+            "processed": "Yes"
+          },
+          "matchingColumns": ["row_number"],
+          "schema": [
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "annual_spend",
+              "displayName": "annual_spend",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "performance_score",
+              "displayName": "performance_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "risk_score",
+              "displayName": "risk_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "current_tier",
+              "displayName": "current_tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "tier_reason",
+              "displayName": "tier_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed",
+              "displayName": "processed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1872, 128],
+      "id": "165258d6-9a0a-4a90-a27f-e2f7835c9e34",
+      "name": "Mark Supplier as Reviewed (No Change)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "",
+        "subject": "=Supplier Tier Review Completed – No Changes",
+        "emailType": "text",
+        "message": "=Dear Team,\n\nThe latest supplier tier evaluation has been completed.\n\nNo changes were identified in supplier tier classifications based on the current assessment of spend, performance, and risk factors.\n\nNo further action is required at this time.\n\nRegards,  \nProcurement Automation System\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [2096, 128],
+      "id": "30fc2653-e9bb-432f-97be-1f4aa34c63c7",
+      "name": "Send No-Change Summary Email",
+      "webhookId": "70699b94-e732-40e6-ac23-506a9025bc41",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=Supplier Tier Review Completed\n\nNo changes were identified in supplier tier classifications based on the latest evaluation.\n\nNo further action is required.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [2320, 128],
+      "id": "3055a6ec-4ecc-4d1c-b39c-992d11b28702",
+      "name": "Send No-Change Slack Notification",
+      "webhookId": "f255513c-f115-4951-b5d6-f81d82b18c5a",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [976, 96],
+      "id": "af63f6b1-a64f-4761-826d-673c22121df4",
+      "name": "LLM Model (Groq)",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Adaptive Supplier Tiering Workflow\n\n## How It Works\n\nThis workflow automates supplier classification into strategic, preferred, and transactional tiers based on spend, performance, and risk factors. It begins by fetching supplier data from Google Sheets and filtering only unprocessed records.\nThe data is normalized and validated to ensure accuracy before processing. A scoring engine calculates supplier scores using weighted metrics, and a tier is assigned dynamically.\n\nAI is used to generate a professional justification for each tier assignment. The workflow then detects changes in supplier tier and updates records accordingly.\nAll tier changes are logged in an audit sheet for tracking and compliance. Notifications are sent to stakeholders for significant updates.\nThis ensures continuous, data-driven supplier segmentation with minimal manual effort.\n\n## Setup Steps\n\n1. Configure Schedule Trigger  \nSet daily or periodic execution  \n\n2. Setup Google Sheets  \nEnsure supplier data structure is defined  \n\n3. Configure Data Normalization  \nHandle missing values and defaults  \n\n4. Setup Validation Logic  \nEnsure supplier records are valid  \n\n5. Configure Scoring Engine  \nDefine weighted logic for tiering  \n\n6. Setup AI Justification  \nConnect LLM and define structured prompt  \n\n7. Configure Update Logic  \nUpdate supplier tiers and processed status  \n\n8. Setup Audit Logging  \nTrack all tier changes  \n\n9. Configure Notifications  \nSend email and Slack alerts  \n\n10. Test Workflow  \nValidate end-to-end execution  \n\n## How to Use\n\nMaintain supplier data in Google Sheets. The workflow will automatically evaluate and update supplier tiers, generate insights, and notify stakeholders based on changes.",
+        "height": 992,
+        "width": 560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-960, -384],
+      "typeVersion": 1,
+      "id": "5eb9e237-ab7e-4a29-8e62-f1347ada5c2b",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger & Data Ingestion\n\nThe workflow starts on a scheduled trigger and retrieves supplier data from Google Sheets. An initial filtering step ensures that only unprocessed supplier records are selected for evaluation.\nThis guarantees that the workflow processes only relevant data, enabling efficient and automated periodic supplier assessment.",
+        "height": 432,
+        "width": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-336, -176],
+      "typeVersion": 1,
+      "id": "5d228c74-d374-4803-afb8-7b183f7a7c9d",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Data Preparation & Validation\n\nSupplier data is standardized to handle missing values and ensure consistency. Invalid or incomplete records are filtered out, allowing only reliable data to proceed.",
+        "height": 384,
+        "width": 416,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [304, -208],
+      "typeVersion": 1,
+      "id": "b09dd49d-9ffa-4912-9f2b-4f8745430f43",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Scoring, AI Analysis & Decision\n\nSupplier scores are calculated using weighted factors such as spend, performance, and risk, and tiers are assigned accordingly. The scoring logic ensures balanced evaluation across business priorities. AI then generates a concise, structured justification for each assignment based on these factors.\n\nThe output is parsed and standardized for consistency, and a decision step compares current and new tiers to identify meaningful changes and trigger further actions.",
+        "height": 576,
+        "width": 912,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [768, -336],
+      "typeVersion": 1,
+      "id": "b60e9345-f2b1-4cb7-bb22-1a1220b6345f",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Tier Change Handling & Notifications\n\nWhen a supplier tier change is detected, the updated tier and justification are recorded in the data source. The change is logged in an audit trail for tracking and compliance.\nStakeholders are then notified through email and Slack with relevant details, ensuring visibility into important supplier updates.",
+        "height": 352,
+        "width": 864,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1792, -416],
+      "typeVersion": 1,
+      "id": "2359d6eb-5937-4f33-8027-11df731c5d46",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## No-Change Processing\n\nIf no tier change is identified, the supplier record is marked as reviewed with a standard message. This ensures completion tracking while avoiding unnecessary updates or notifications.",
+        "height": 336,
+        "width": 656,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1824, 0],
+      "typeVersion": 1,
+      "id": "2ce09964-461f-4893-96ac-efe700f72d68",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 51489972,
+          "mode": "list",
+          "cachedResultName": "supplier-auditlog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=51489972"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Supplier": "={{ $('Calculate Supplier Score & Tier').item.json.supplier_id }}",
+            "Old Tier": "={{ $('Calculate Supplier Score & Tier').item.json.current_tier || 'Not Assigned' }}  ",
+            "New Tier": "={{ $('Calculate Supplier Score & Tier').item.json.new_tier }}",
+            "Reason": "={{ $json.tier_reason }}",
+            "Timestamp": "={{ new Date().toLocaleString(\"en-IN\", {    day: \"2-digit\",    month: \"short\",    year: \"numeric\",    hour: \"2-digit\",    minute: \"2-digit\",   hour12: false }) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Supplier",
+              "displayName": "Supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Old Tier",
+              "displayName": "Old Tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "New Tier",
+              "displayName": "New Tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [2064, -256],
+      "id": "28c309dc-a571-4e22-a9b6-049523d3d3fb",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "google sheets"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Supplier Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Supplier Data": {
+      "main": [
+        [
+          {
+            "node": "Filter Unprocessed Suppliers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Unprocessed Suppliers": {
+      "main": [
+        [
+          {
+            "node": "Normalize Supplier Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Supplier Data": {
+      "main": [
+        [
+          {
+            "node": "Validate Supplier Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Supplier Data": {
+      "main": [
+        [
+          {
+            "node": "Calculate Supplier Score & Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Supplier Score & Tier": {
+      "main": [
+        [
+          {
+            "node": "Generate Tier Justification (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Tier Justification (AI)": {
+      "main": [
+        [
+          {
+            "node": "Extract Tier Reason",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Tier Reason": {
+      "main": [
+        [
+          {
+            "node": "Check Tier Change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Tier Change": {
+      "main": [
+        [
+          {
+            "node": "Update Supplier Record (Tier Changed)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Supplier as Reviewed (No Change)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Supplier Record (Tier Changed)": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Tier Update Email": {
+      "main": [
+        [
+          {
+            "node": "Send Tier Update Slack Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Supplier as Reviewed (No Change)": {
+      "main": [
+        [
+          {
+            "node": "Send No-Change Summary Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send No-Change Summary Email": {
+      "main": [
+        [
+          {
+            "node": "Send No-Change Slack Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Model (Groq)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Tier Justification (AI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send Tier Update Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9731c060-8991-4ae7-9b4c-e3f9429dd1e1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9f24379abd1ca05a3f590fdaa874ca82fbc5e1188798d609d51d2a8f6bacb662"
+  },
+  "id": "DR6pf6MIL9VFrdE9",
+  "tags": []
+}

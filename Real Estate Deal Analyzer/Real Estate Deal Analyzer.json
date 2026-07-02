@@ -1,0 +1,988 @@
+{
+  "name": "heet-Real Estate Deal Analyzer",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Real Estate Deal Analyzer\n## How it works\n\nThis workflow automates property investment analysis using Google Sheets and AI. When a new property entry is added, it calculates key metrics like annual rent, profit, rental yield, and ROI automatically. It then checks for duplicate entries to ensure the same property isn’t processed twice. If the entry is unique, AI analyzes the deal and classifies it as good, average, or risky, along with a short summary of insights. For duplicate entries, the workflow skips the analysis and marks them accordingly to keep the data clean and organized. Finally, the sheet is updated by marking each row as processed and tagging duplicates, ensuring every property is handled only once without errors.\n\n## Setup Steps\n\n## 1. Connect Google Sheets\nSelect your input sheet where property data will be added and processed.\n\n## 2. Add OpenAI Credentials\nConfigure OpenAI to enable AI-based property analysis and classification.\n\n## 3. Connect Gmail\nSet up Gmail to send summary emails with investment insights.\n\n## 4. Add Property Data\nEnter property details in the sheet to trigger the workflow automatically.",
+        "height": 720,
+        "width": 528
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1488,
+        -512
+      ],
+      "typeVersion": 1,
+      "id": "6001c37b-8b38-44f8-bcfc-161304c87850",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Input & Trigger\n\nThe workflow is triggered when a new property entry is added to Google Sheets. It processes only unprocessed rows, ensuring that previously handled data is ignored and preventing duplicate execution.",
+        "height": 352,
+        "width": 646,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -912,
+        192
+      ],
+      "typeVersion": 1,
+      "id": "ae3eef84-170d-4dbb-a21a-93a0e217c034",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f5217962-7ea8-4bc0-ac73-65bad49daad2",
+              "name": "price",
+              "value": "={{ $json.price }}",
+              "type": "number"
+            },
+            {
+              "id": "2c9891b6-c5aa-40ab-8c8a-dd924fb47608",
+              "name": "monthly_rent",
+              "value": "={{ $json.monthly_rent }}",
+              "type": "number"
+            },
+            {
+              "id": "762841ca-46b3-4105-8c00-71f21e52ba9d",
+              "name": "annual_expenses",
+              "value": "={{ $json.annual_expenses }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "dotNotation": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        352
+      ],
+      "id": "826e97cf-a864-40fa-b108-fb35d085e084",
+      "name": "Prepare Property Data"
+    },
+    {
+      "parameters": {
+        "content": "## Financial Calculations\n\nKey investment metrics such as annual rent, profit, rental yield, and ROI are automatically calculated using the provided property data. These calculations form the foundation for evaluating the property's financial performance.",
+        "height": 352,
+        "width": 480,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -176,
+        192
+      ],
+      "typeVersion": 1,
+      "id": "a369faee-a586-4498-b760-80a7d623b5cf",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const price = +$json.price;\nconst rent = +$json.monthly_rent;\nconst expenses = +$json.annual_expenses;\n\nconst annualRent = rent * 12;\nconst profit = annualRent - expenses;\n\nconst rentalYield = (annualRent / price) * 100;\nconst roi = (profit / price) * 100;\n\nreturn {\n  json: {\n    ...$json,\n    annual_rent: annualRent,\n    profit: profit,\n    rental_yield: Number(rentalYield.toFixed(2)),\n    roi: Number(roi.toFixed(2))\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        352
+      ],
+      "id": "e315de5c-20ec-4e85-bd6b-e40c9e96ef01",
+      "name": "Calculate ROI & Yield"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a real estate investment expert.\n\nAnalyze the following property:\n\nPrice: {{$json[\"price\"]}}\nAnnual Rent: {{$json[\"annual_rent\"]}}\nRental Yield: {{$json[\"rental_yield\"]}}%\nROI: {{$json[\"roi\"]}}%\n\nRules:\n- ROI > 8% → BUY\n- ROI between 5% and 8% → HOLD\n- ROI < 5% → AVOID\n\nReturn ONLY JSON:\n{\n  \"decision\": \"BUY / HOLD / AVOID\",\n  \"recommendation\": \"Good / Average / Bad\",\n  \"reason\": \"Short explanation\",\n  \"risk_level\": \"Low / Medium / High\",\n  \"improvement_suggestion\": \"How to improve ROI\"\n}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1200,
+        432
+      ],
+      "id": "e3bc663c-651f-4aa1-a09a-6f13c6cbe0fc",
+      "name": "AI - Investment Recommendation"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        608
+      ],
+      "id": "d7d1ef8d-57f1-4ac0-b6a1-7d62e2efdc04",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "heet-p-grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Final Update & Notification\n\nAfter processing, the workflow updates the sheet by marking entries as processed and identifying duplicates. A summary email with key insights is also sent to keep users informed.",
+        "height": 304,
+        "width": 704,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1792,
+        288
+      ],
+      "typeVersion": 1,
+      "id": "d611c5d5-626f-4767-b1a8-bdf5cdbfc6b3",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 427069001,
+          "mode": "list",
+          "cachedResultName": "estate-history",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=427069001"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        352
+      ],
+      "id": "5cd6c7cb-f871-4b21-b8ba-c21b130f725f",
+      "name": "Check existing details",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "=Duplicate Property Alert",
+        "emailType": "text",
+        "message": "Hi,  This property has already been analyzed earlier.  Please check your records before adding again.  Thanks, Real Estate Analyzer",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        80
+      ],
+      "id": "7dfc60ce-1dfb-49d2-8810-e14d3ade9b35",
+      "name": "duplicate property email",
+      "webhookId": "1286cc98-7c46-4595-bb20-fd0a90d3ad49",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "heet-p-gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "=",
+        "subject": "Property Investment Analysis Report",
+        "emailType": "text",
+        "message": "=Hi,\n\nHere is your property investment analysis:\n\n Property Details:\n- Price: {{ $('Calculate ROI & Yield').first().json.price }}\n- Annual Rent: {{ $('Calculate ROI & Yield').first().json.annual_rent }}\n- Rental Yield: {{ $('Calculate ROI & Yield').first().json.rental_yield }}%\n- ROI: {{ $('Calculate ROI & Yield').first().json.roi }}%\n\n AI Recommendation:\n\n- Decision:\n{{ \n(() => {\n  const clean = $('AI - Investment Recommendation').first().json.output.replace(/```json|```/g, '').trim();\n  const data = JSON.parse(clean);\n  return data.decision === \"BUY\" ? \" BUY\" :\n         data.decision === \"HOLD\" ? \" HOLD\" :\n         \" AVOID\";\n})()\n}}\n\n- Recommendation:\n{{ \n(() => {\n  const clean = $('AI - Investment Recommendation').first().json.output.replace(/```json|```/g, '').trim();\n  return JSON.parse(clean).recommendation;\n})()\n}}\n\n- Reason:\n{{ \n(() => {\n  const clean = $('AI - Investment Recommendation').first().json.output.replace(/```json|```/g, '').trim();\n  return JSON.parse(clean).reason;\n})()\n}}\n\n- Risk Level:\n{{ \n(() => {\n  const clean = $('AI - Investment Recommendation').first().json.output.replace(/```json|```/g, '').trim();\n  return JSON.parse(clean).risk_level;\n})()\n}}\n\n- Improvement Suggestion:\n{{ \n(() => {\n  const clean = $('AI - Investment Recommendation').first().json.output.replace(/```json|```/g, '').trim();\n  return JSON.parse(clean).improvement_suggestion;\n})()\n}}\n\nThanks,  \nReal Estate Analyzer",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2080,
+        432
+      ],
+      "id": "1642e8cd-1581-43f8-8988-f77eed1620d7",
+      "name": "investment report email",
+      "webhookId": "a6a889ee-676c-4c6e-91ed-2d8e2a8d84ba",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "heet-p-gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Duplicate Detection\n\nThe system checks existing records to identify duplicate entries based on property data. If a duplicate is found, it is flagged to prevent redundant processing and maintain clean, reliable data.",
+        "height": 352,
+        "width": 704,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        368,
+        192
+      ],
+      "typeVersion": 1,
+      "id": "b4250533-d938-42c2-8869-9f4549188dea",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## AI-Based Evaluation\n\nFor valid entries, an AI model analyzes the calculated metrics and classifies the investment as good, average, or high-risk. This provides quick and actionable insights for decision-making.",
+        "height": 416,
+        "width": 592,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1168,
+        288
+      ],
+      "typeVersion": 1,
+      "id": "5fc4a481-3d73-4107-afed-86d3a43ebf54",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "jsCode": "const current = $items(\"Calculate ROI & Yield\")[0].json;\nconst currentPrice = String(current.price).trim();\n\n// get ALL rows from history node\nconst history = $items(\"Check existing details\");\n\n// check duplicate\nconst isDuplicate = history.some(item => {\n  return String(item.json.Price).trim() === currentPrice;\n});\n\nreturn [{\n  json: {\n    ...current,\n    is_duplicate: isDuplicate\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        352
+      ],
+      "id": "61d9a130-dac5-48ac-8b91-5bd5af04b974",
+      "name": "check duplicate",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiData = $json;\nconst original = $items(\"Calculate ROI & Yield\")[0].json;\n\nreturn [{\n  json: {\n    ...original,\n    ...aiData\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        432
+      ],
+      "id": "da8844e9-482e-40f0-ad28-6164989f0a4d",
+      "name": "single item"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "562b86d3-225a-4fac-9e22-8d977edf0a48",
+              "leftValue": "={{ $json.Processed }}",
+              "rightValue": "No",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "35529cb5-9c78-4efc-a968-3af1ab8f8092",
+              "leftValue": "={{ $json.Duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -416,
+        352
+      ],
+      "id": "de678a45-b172-4ccc-9374-8614b9ce0625",
+      "name": "check already processed"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 958932403,
+          "mode": "list",
+          "cachedResultName": "real estate",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=958932403"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Processed": "Yes",
+            "price": "={{ $('Save Deal History').item.json.Price }}"
+          },
+          "matchingColumns": [
+            "price"
+          ],
+          "schema": [
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "monthly_rent",
+              "displayName": "monthly_rent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "annual_expenses",
+              "displayName": "annual_expenses",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Processed",
+              "displayName": "Processed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2336,
+        432
+      ],
+      "id": "ade2b4bb-f95e-405d-a355-11dc3b5f1cdd",
+      "name": "processed updated yes",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 958932403,
+          "mode": "list",
+          "cachedResultName": "real estate",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=958932403"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "Duplicate": "Yes"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "monthly_rent",
+              "displayName": "monthly_rent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "annual_expenses",
+              "displayName": "annual_expenses",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Processed",
+              "displayName": "Processed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Duplicate",
+              "displayName": "Duplicate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        80
+      ],
+      "id": "a7c61dc7-8ed4-4a92-a182-0fa013ea7d53",
+      "name": "duplicate yes",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 958932403,
+          "mode": "list",
+          "cachedResultName": "real estate",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=958932403"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -688,
+        352
+      ],
+      "id": "6b6daae1-4a0a-4406-82a6-8b6f8712a39c",
+      "name": "New property entry",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ba122881-7b6a-4905-9621-714e85ef1daf",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        352
+      ],
+      "id": "4499641a-e712-4f04-ad96-bacc91c66d1e",
+      "name": "If Duplicate"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 427069001,
+          "mode": "list",
+          "cachedResultName": "estate-history",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=427069001"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Price": "={{$json[\"price\"]}}",
+            "Annual Rent": "={{ $json.annual_rent }}",
+            "ROI": "={{ $json.roi }}",
+            "Risk Level": "={{ JSON.parse($json[\"output\"].replace(/```json|```/g, '').trim()).risk_level }}",
+            "Decision": "={{ JSON.parse($json[\"output\"].replace(/```json|```/g, '').trim()).decision }}",
+            "Date": "={{new Date().toLocaleDateString()}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Price",
+              "displayName": "Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Annual Rent",
+              "displayName": "Annual Rent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ROI",
+              "displayName": "ROI",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Decision",
+              "displayName": "Decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Risk Level",
+              "displayName": "Risk Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1840,
+        432
+      ],
+      "id": "330e6983-b1e5-4226-943c-a9408055c790",
+      "name": "Save Deal History",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 958932403,
+          "mode": "list",
+          "cachedResultName": "real estate",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=958932403"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Processed",
+              "lookupValue": "No"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        80
+      ],
+      "id": "c4da1686-f24a-4af4-a282-7809e4e04a21",
+      "name": "Get all rows",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Duplicate Handling\n\nWhen a duplicate entry is detected, a notification email is sent and existing rows are retrieved. The workflow updates the relevant unprocessed entry by marking it as duplicate and setting it as processed, ensuring accurate tracking and preventing reprocessing.",
+        "height": 352,
+        "width": 640,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1168,
+        -96
+      ],
+      "typeVersion": 1,
+      "id": "445f4b1c-27c3-4e45-a18f-c2fdb706db83",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        352
+      ],
+      "id": "e2ebcc23-13c2-4616-a987-e95de5237756",
+      "name": "starting trigger"
+    }
+  ],
+  "pinData": {
+    "AI - Investment Recommendation": [
+      {
+        "json": {
+          "output": "```\n{\n  \"decision\": \"BUY\",\n  \"recommendation\": \"Good\",\n  \"reason\": \"High ROI of 209.33%\",\n  \"risk_level\": \"Low\",\n  \"improvement_suggestion\": \"No improvement needed, consider scaling similar investments\"\n}\n```"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Prepare Property Data": {
+      "main": [
+        [
+          {
+            "node": "Calculate ROI & Yield",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate ROI & Yield": {
+      "main": [
+        [
+          {
+            "node": "Check existing details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI - Investment Recommendation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI - Investment Recommendation": {
+      "main": [
+        [
+          {
+            "node": "single item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check existing details": {
+      "main": [
+        [
+          {
+            "node": "check duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check duplicate": {
+      "main": [
+        [
+          {
+            "node": "If Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "single item": {
+      "main": [
+        [
+          {
+            "node": "Save Deal History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check already processed": {
+      "main": [
+        [
+          {
+            "node": "Prepare Property Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "investment report email": {
+      "main": [
+        [
+          {
+            "node": "processed updated yes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "duplicate property email": {
+      "main": [
+        [
+          {
+            "node": "Get all rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "duplicate yes": {
+      "main": [
+        []
+      ]
+    },
+    "New property entry": {
+      "main": [
+        [
+          {
+            "node": "check already processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Duplicate": {
+      "main": [
+        [
+          {
+            "node": "duplicate property email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI - Investment Recommendation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Deal History": {
+      "main": [
+        [
+          {
+            "node": "investment report email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all rows": {
+      "main": [
+        [
+          {
+            "node": "duplicate yes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "starting trigger": {
+      "main": [
+        [
+          {
+            "node": "New property entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "6b8fee23-d13e-44b9-ae7e-4e70a3a91288",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9f24379abd1ca05a3f590fdaa874ca82fbc5e1188798d609d51d2a8f6bacb662"
+  },
+  "id": "lr7vWq5jc7SDxGSp",
+  "tags": []
+}

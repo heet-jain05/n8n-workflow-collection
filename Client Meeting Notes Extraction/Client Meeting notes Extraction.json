@@ -1,0 +1,544 @@
+{
+  "name": "client meeting notes",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Client Meeting Notes → Action Items Automation\n# How It Works\n\nThis workflow automates the processing of meeting notes from Google Sheets by identifying and handling only unprocessed records. It prepares the notes and sends them to an AI model, which extracts key insights such as action items, follow-ups, and risks in a structured format. The extracted data is then formatted for readability and stored in an output sheet for tracking.\n\nFinally, the workflow marks the original record as processed to avoid duplication and sends a summary email containing all extracted details to the user. This ensures efficient meeting follow-up, clear task tracking, and quick communication without manual effort.\n\n# Setup Steps\n\n## 1. Connect Google Sheets\nAuthenticate input and output sheets\n\n## 2. Configure Processing Logic\nEnsure only unprocessed rows are handled\n\n## 3. Configure AI Model\nConnect OpenAI/Groq and set extraction prompt\n\n## 4. Configure Output Storage\nMap extracted fields to output sheet\n\n## 5. Set Email Notification\nAdd recipient and email format\n\n## 6. Test Workflow\nRun and verify extraction and email output",
+        "height": 1024,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-3088, -1024],
+      "typeVersion": 1,
+      "id": "6d514387-7f59-4305-9453-882fcb530144",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [-1696, -96],
+      "id": "1ebf108b-fd2a-4dfd-937d-7b7830deb750",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "heet-p-grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Input & Data Fetch\n\nFetches meeting notes from Google Sheets and triggers the workflow. Ensures only unprocessed records are considered for automation.",
+        "height": 416,
+        "width": 368,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-2544, -480],
+      "typeVersion": 1,
+      "id": "400e38b9-87f0-4eb2-831d-f544d0d28403",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Data Preparation\n\nPrepares and structures raw meeting notes and user details for AI processing, ensuring clean and usable input data.",
+        "height": 336,
+        "width": 368,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-2128, -480],
+      "typeVersion": 1,
+      "id": "db730d21-4c05-415d-b3f1-02b476344769",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## AI Processing, Extraction & Data Transformation\n\nUses AI to extract action items, follow-ups, and risks from meeting notes in structured JSON format. The output is then parsed and formatted into readable text fields for storage and reporting.",
+        "height": 496,
+        "width": 560,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-1728, -480],
+      "typeVersion": 1,
+      "id": "f028228c-2975-4aa2-9eb1-9c32f0409344",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Data Storage & Notification\n\nStores extracted action items, follow-ups, and risks in the output sheet, marks records as processed to avoid duplication, and sends a summary email for quick review and follow-up actions.",
+        "height": 336,
+        "width": 688,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-1120, -448],
+      "typeVersion": 1,
+      "id": "8002a565-cf10-42bc-8c11-a29a84803fb8",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-2496, -304],
+      "id": "1fca1aad-1095-44fc-b6cf-52e9fcae3298",
+      "name": "Starting Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "meeting notes",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [-2304, -304],
+      "id": "cb240eec-2299-4c13-9dcd-b757bbb4c047",
+      "name": "Fetch Meeting Notes",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2583704c-e863-43d5-99f4-57a5231cb0f1",
+              "leftValue": "={{ $json.Processed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-2096, -304],
+      "id": "a2530370-f748-4e09-a78e-9f0f534a9e87",
+      "name": "Check Unprocessed Records"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a0058b2-b273-475b-baee-d9e74dee303b",
+              "name": "raw_notes",
+              "value": "={{$json[\"Notes\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "ea69d162-abd6-4908-a9ec-952d2d996e59",
+              "name": "user_name ",
+              "value": "={{ $json.user }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "dotNotation": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-1888, -304],
+      "id": "15f87602-252f-4670-afcd-2e83fce04281",
+      "name": "Prepare Notes Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a meeting assistant.\n\nExtract:\n\n- Action Items\n- Follow-ups\n- Risks\n\nMeeting Notes:\n{{$json[\"raw_notes\"]}}\n\nIMPORTANT:\n- Return ONLY valid JSON\n- Do NOT add quotes around JSON\n- Do NOT add \\n or formatting\n- Do NOT add any explanation\n\nReturn exactly like this:\n\n{\n  \"action_items\": [\"item1\", \"item2\"],\n  \"follow_ups\": [\"item1\"],\n  \"risks\": [\"item1\"]\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [-1664, -304],
+      "id": "5a090d5f-21b6-4465-828b-0a7ee1386a64",
+      "name": "Extract Insights using AI"
+    },
+    {
+      "parameters": {
+        "jsCode": "let output = $json.output;\n\n// If output is string → convert to JSON\nif (typeof output === \"string\") {\n  output = JSON.parse(output);\n}\n\nreturn [{\n  json: {\n    ...$json,\n    action_items: (output.action_items || []).join(\", \"),\n    follow_ups: (output.follow_ups || []).join(\", \"),\n    risks: (output.risks || []).join(\", \")\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-1344, -304],
+      "id": "f7e93545-85ae-4b23-b46e-1d7d5860381d",
+      "name": "Format Extracted Data"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "meeting notes",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Processed": "Yes",
+            "row_number": "={{ $('Prepare Notes Data').item.json.row_number }}"
+          },
+          "matchingColumns": ["row_number"],
+          "schema": [
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "user",
+              "displayName": "user",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Processed",
+              "displayName": "Processed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [-1088, -304],
+      "id": "60e3605a-4377-41e9-a892-18851b8f3d6f",
+      "name": "Mark Record as Processed",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 784492941,
+          "mode": "list",
+          "cachedResultName": "output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=784492941"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Action items": "={{ $('Format Extracted Data').item.json.action_items }}",
+            "Folllow-ups": "={{ $('Format Extracted Data').item.json.follow_ups }}",
+            "Risks": "={{ $('Format Extracted Data').item.json.risks }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Action items",
+              "displayName": "Action items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Folllow-ups",
+              "displayName": "Folllow-ups",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Risks",
+              "displayName": "Risks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [-864, -304],
+      "id": "22f15c86-3aed-445d-8d79-9c90de51737d",
+      "name": "Store Extracted Insights",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "Meeting Summary",
+        "emailType": "text",
+        "message": "=Hi,\n\nHere is your meeting summary:\n\nAction Items:\n{{ $json['Action items'] }}\n\nFollow-ups:\n{{ $json['Folllow-ups'] }}\n\nRisks:\n{{ $json.Risks }}\n\nThanks,\n{{ $('Prepare Notes Data').item.json.user }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [-640, -304],
+      "id": "ef8b6492-635c-4f4a-95eb-5cd3316cfcfa",
+      "name": "Summary Email",
+      "webhookId": "58ac39c7-e051-4bac-8284-1e583bb76fd3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "heet-p-gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Fetch Meeting Notes": [
+      {
+        "json": {
+          "row_number": 2,
+          "Notes": "Client wants faster delivery, budget is tight, follow up next week",
+          "user": "Heet Jain",
+          "Processed": "Yes"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "row_number": 3,
+          "Notes": "The client discussed the ongoing project and emphasized the need to significantly improve delivery timelines, as the current pace is not meeting their expectations. They also mentioned that the design team needs to coordinate better with the development team to avoid delays and miscommunication.\n\nThere was a concern raised about the project budget, as it is already close to the allocated limit. Any additional changes or delays may result in exceeding the budget. The client is also unsure about the scalability of the current solution and whether it can handle future growth.\n\nThe team agreed to review the current workflow and identify bottlenecks that are slowing down the process. It was suggested that weekly progress updates should be shared with the client to maintain transparency.\n\nAdditionally, the client requested a demo of the updated product features by next week and asked for documentation to be prepared for all new changes. There is also a dependency on a third-party API which has been unstable recently, posing a risk to the project timeline.\n\nOverall, the focus should be on faster delivery, better coordination, and staying within budget while ensuring quality.",
+          "user": "demo",
+          "Processed": "Yes"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "row_number": 4,
+          "Notes": "The client discussed the ongoing project and emphasized the need to significantly improve delivery timelines, as the current pace is not meeting their expectations. They also mentioned that the design team needs to coordinate better with the development team to avoid delays and miscommunication.\n\nThere was a concern raised about the project budget, as it is already close to the allocated limit. Any additional changes or delays may result in exceeding the budget. The client is also unsure about the scalability of the current solution and whether it can handle future growth.\n\nThe team agreed to review the current workflow and identify bottlenecks that are slowing down the process. It was suggested that weekly progress updates should be shared with the client to maintain transparency.\n\nAdditionally, the client requested a demo of the updated product features by next week and asked for documentation to be prepared for all new changes. There is also a dependency on a third-party API which has been unstable recently, posing a risk to the project timeline.\n\nOverall, the focus should be on faster delivery, better coordination, and staying within budget while ensuring quality.",
+          "user": "demo1",
+          "Processed": ""
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Extract Insights using AI": [
+      {
+        "json": {
+          "output": "{\"action_items\":[\"Review workflow and identify bottlenecks\",\"Share weekly progress updates with client\",\"Prepare demo of updated product features by next week\",\"Prepare documentation for all new changes\",\"Improve coordination between design and development teams\",\"Mitigate third‑party API instability\",\"Monitor and control project budget\",\"Assess and ensure solution scalability\"],\"follow_ups\":[\"Demo delivery confirmation with client\",\"Weekly progress update schedule\",\"Budget status review\",\"Scalability assessment\",\"Third‑party API stability check\"],\"risks\":[\"Third‑party API instability affecting timeline\",\"Potential budget overrun due to changes/delays\",\"Uncertainty about solution scalability for future growth\",\"Delays caused by poor design‑development coordination\"]}"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Insights using AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Starting Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Meeting Notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Meeting Notes": {
+      "main": [
+        [
+          {
+            "node": "Check Unprocessed Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Unprocessed Records": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notes Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Prepare Notes Data": {
+      "main": [
+        [
+          {
+            "node": "Extract Insights using AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Insights using AI": {
+      "main": [
+        [
+          {
+            "node": "Format Extracted Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Extracted Data": {
+      "main": [
+        [
+          {
+            "node": "Mark Record as Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Record as Processed": {
+      "main": [
+        [
+          {
+            "node": "Store Extracted Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Extracted Insights": {
+      "main": [
+        [
+          {
+            "node": "Summary Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary Email": {
+      "main": [[]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "f4b61a8f-19a6-43f6-beb6-c64faa9d4fff",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9f24379abd1ca05a3f590fdaa874ca82fbc5e1188798d609d51d2a8f6bacb662"
+  },
+  "id": "9qZgMgOwa7OHsIuw",
+  "tags": []
+}

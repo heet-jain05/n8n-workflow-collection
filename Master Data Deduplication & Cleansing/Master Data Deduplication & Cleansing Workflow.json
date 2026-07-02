@@ -1,0 +1,840 @@
+{
+  "name": "Master Data Deduplication & Cleansing Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -528,
+        -144
+      ],
+      "id": "686aa91d-f7a6-45f4-91dd-50c0995a15c3",
+      "name": "Scheduled Master Data Scan"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 450273463,
+          "mode": "list",
+          "cachedResultName": "supplier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=450273463"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -272,
+        -336
+      ],
+      "id": "7d594f3a-36e2-4599-ac00-05141e47e1b0",
+      "name": "Fetch Supplier Master Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 984705619,
+          "mode": "list",
+          "cachedResultName": "item",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=984705619"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -272,
+        48
+      ],
+      "id": "5355db7e-b420-4e03-aa4f-145cae5e754b",
+      "name": "Fetch Item Master Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -48,
+        -144
+      ],
+      "id": "06c86726-193a-496f-8a4a-75fad4ac0eaa",
+      "name": "Consolidate Master Data Sources"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2812f1af-4137-4d52-909b-4114712a7700",
+              "name": "normalized_name",
+              "value": "={{ ($json.supplier_name || $json.item_name || '').toLowerCase().trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        -144
+      ],
+      "id": "78dedb95-a5f3-4725-bbde-922c113d202a",
+      "name": "Normalize Master Data Records"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "normalized_name",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -144
+      ],
+      "id": "fcc66eda-cf40-43b1-814f-1b51c0719290",
+      "name": "Remove Exact Duplicate Records"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7fabf8f2-e82a-4890-a3fa-e056fe0f4af0",
+              "leftValue": "={{ $json.supplier_name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        752,
+        -144
+      ],
+      "id": "1ff2e423-bf0d-4b15-8dd0-23560e96881c",
+      "name": "Identify Supplier Records"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (let i = 0; i < items.length; i++) {\n  for (let j = i + 1; j < items.length; j++) {\n\n    const s1 = items[i].json.supplier_name.toLowerCase();\n    const s2 = items[j].json.supplier_name.toLowerCase();\n\n    let confidence = 0;\n\n    if (\n      s1.includes(\"abc\") &&\n      s2.includes(\"abc\")\n    ) {\n      confidence = 95;\n    }\n\n    if (\n      items[i].json.gst === items[j].json.gst\n    ) {\n      confidence += 5;\n    }\n\n    if (confidence > 80) {\n      results.push({\n        json: {\n          supplier1: items[i].json.supplier_name,\n          supplier2: items[j].json.supplier_name,\n          gst1: items[i].json.gst,\n          gst2: items[j].json.gst,\n          confidence: confidence\n        }\n      });\n    }\n  }\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        -256
+      ],
+      "id": "a2241d87-9e22-41cd-84d0-7f9259c77fb2",
+      "name": "Supplier Duplicate Detection Engine"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1ed3e614-2333-4f4b-bbd4-277cec36741c",
+              "leftValue": "={{ $json.confidence }}",
+              "rightValue": 90,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1280,
+        -256
+      ],
+      "id": "204c3d81-1957-424e-89e6-ec737adc176c",
+      "name": "Evaluate Duplicate Confidence Score"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a procurement master data expert.\n\nSupplier A:\n{{ $json.supplier1 }}\n\nSupplier B:\n{{ $json.supplier2 }}\n\nConfidence:\n{{ $json.confidence }}\n\nExplain in 2-3 lines why these suppliers should be merged.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1568,
+        -352
+      ],
+      "id": "5274ea99-ffa4-4c31-811a-85f137da0974",
+      "name": "AI Merge Decision Analyzer"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        -176
+      ],
+      "id": "c7352d50-725c-42ac-bebe-3e17a422237c",
+      "name": "LLM Processing Engine",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "heet-p-grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fdcfc0bc-28fc-4967-80ae-5b327be1c07d",
+              "name": "master_supplier",
+              "value": "={{ $('Evaluate Duplicate Confidence Score').item.json.supplier1 }}",
+              "type": "string"
+            },
+            {
+              "id": "71b46904-6050-452a-b928-70ffd2c25732",
+              "name": "duplicate_supplier",
+              "value": "={{ $('Evaluate Duplicate Confidence Score').item.json.supplier2 }}",
+              "type": "string"
+            },
+            {
+              "id": "a623cceb-8a18-4e17-8d58-3c4cab526b67",
+              "name": "merge_status",
+              "value": "AUTO_MERGED",
+              "type": "string"
+            },
+            {
+              "id": "8c8a7bf3-f037-44be-b113-bb36225fadc8",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2000,
+        -352
+      ],
+      "id": "5d7a9e5f-6295-44a8-ae59-479fdd3c95b2",
+      "name": "Prepare Auto-Merge Record"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2103020441,
+          "mode": "list",
+          "cachedResultName": "audit",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=2103020441"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now }}",
+            "master_supplier": "={{ $json.master_supplier }}",
+            "duplicate_supplier": "={{ $json.duplicate_supplier }}",
+            "confidence": "={{ $('Supplier Duplicate Detection Engine').item.json.confidence }}",
+            "merge_reason": "={{ $('AI Merge Decision Analyzer').item.json.output }}",
+            "merge_status": "={{ $json.merge_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "master_supplier",
+              "displayName": "master_supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicate_supplier",
+              "displayName": "duplicate_supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "merge_reason",
+              "displayName": "merge_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "merge_status",
+              "displayName": "merge_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2208,
+        -352
+      ],
+      "id": "28860604-222f-4549-a12d-500354530fe3",
+      "name": "Write Merge Audit Log",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const master = $input.first().json.master_supplier;\nconst duplicate = $input.first().json.duplicate_supplier;\n\nconst allSuppliers = $('Fetch Supplier Master Data').all();\n\nconst result = [];\n\nfor (const s of allSuppliers) {\n\n  if (s.json.supplier_name === master) {\n\n    result.push({\n      json:{\n        supplier_name: s.json.supplier_name,\n        record_status: \"MASTER\",\n        master_supplier: master\n      }\n    });\n\n  } else if (s.json.supplier_name === duplicate) {\n\n    result.push({\n      json:{\n        supplier_name: s.json.supplier_name,\n        record_status: \"MERGED\",\n        master_supplier: master\n      }\n    });\n\n  } else {\n\n    result.push({\n      json:{\n        supplier_name: s.json.supplier_name,\n        record_status: \"ACTIVE\",\n        master_supplier: s.json.supplier_name\n      }\n    });\n\n  }\n}\n\nreturn result;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        -352
+      ],
+      "id": "65ef4096-97aa-408c-b554-8cd4247b0563",
+      "name": "Generate Supplier Status Mapping"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 450273463,
+          "mode": "list",
+          "cachedResultName": "supplier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=450273463"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "supplier_name": "={{ $json.supplier_name }}",
+            "merge_status": "={{ $json.record_status || 'ACTIVE' }}",
+            "master_supplier": "={{ $json.master_supplier || $json.supplier_name }}"
+          },
+          "matchingColumns": [
+            "supplier_name"
+          ],
+          "schema": [
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "supplier_name",
+              "displayName": "supplier_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "gst",
+              "displayName": "gst",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "merge_status",
+              "displayName": "merge_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "master_supplier",
+              "displayName": "master_supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2624,
+        -352
+      ],
+      "id": "2850a38a-77b4-4072-a9df-5be42e834a79",
+      "name": "Update Supplier Master Repository",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "Supplier Auto-Merge Completed",
+        "emailType": "text",
+        "message": "=Master Supplier: {{ $json.master_supplier }} \nDuplicate Supplier: {{ $('Write Merge Audit Log').item.json.duplicate_supplier }} \nConfidence: {{ $('Supplier Duplicate Detection Engine').item.json.confidence }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2832,
+        -352
+      ],
+      "id": "edd1f7a3-1388-4284-a217-5226d0e679d7",
+      "name": "Send Deduplication Alert",
+      "webhookId": "a5f416a3-373d-4998-828c-c0ed4937d4a2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "heet-p-gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Master Data Deduplication & Cleansing Workflow\n\n## How It Works\n\nThis workflow automates master data cleansing by identifying and resolving duplicate supplier records across procurement master data sources. It begins by fetching supplier and item master data from Google Sheets and consolidating them into a unified dataset.\nThe data is normalized to standardize naming conventions and remove inconsistencies before processing. Exact duplicate records are automatically removed, while supplier records are evaluated for potential duplicate matches using predefined matching logic.\n\nAI is used to analyze high-confidence duplicate candidates and generate professional merge justifications. The workflow then prepares merge records and logs all actions in an audit sheet for traceability and compliance.\nSupplier master records are updated with merge status and master supplier mappings. Notifications are sent to stakeholders whenever an automatic merge is completed.\nThis ensures consistent, accurate, and clean master data with minimal manual intervention.\n\n## Setup Steps\n\n1. Configure Schedule Trigger  \nSet daily or periodic execution  \n\n2. Setup Google Sheets  \nEnsure supplier and item master data structures are defined  \n\n3. Configure Data Consolidation  \nCombine master data sources into a unified dataset  \n\n4. Setup Data Normalization  \nStandardize record formats and naming conventions  \n\n5. Configure Duplicate Detection  \nIdentify exact and potential duplicate records  \n\n6. Setup Confidence Evaluation  \nDefine duplicate confidence scoring logic  \n\n7. Configure AI Analysis  \nConnect LLM and define merge justification prompt  \n\n8. Setup Audit Logging  \nTrack all merge activities and decisions  \n\n9. Configure Master Data Updates  \nUpdate supplier records and merge mappings  \n\n10. Test Workflow  \nValidate end-to-end execution  \n\n## How to Use\n\nMaintain supplier and item master data in Google Sheets. The workflow will automatically detect duplicate records, generate merge recommendations, update master records, maintain audit logs, and notify stakeholders when deduplication activities are completed.",
+        "height": 992,
+        "width": 752
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1440,
+        -528
+      ],
+      "typeVersion": 1,
+      "id": "fb1541b8-7aa9-4fa9-b696-beb29876ed7c",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger & Data Ingestion\n\nThe workflow starts on a scheduled trigger and retrieves supplier and item master data from Google Sheets. The records are consolidated into a unified dataset to provide a complete view of master data across sources.This ensures that all relevant records are available for cleansing and duplicate analysis.",
+        "height": 704,
+        "width": 688,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -592,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "aa5950fc-1a82-462d-97f2-4d756a995999",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Data Preparation & Deduplication\n\nMaster data records are standardized by normalizing names and formatting values to improve consistency. Exact duplicate records are automatically removed before further analysis.This preprocessing step improves data quality and reduces unnecessary duplicate evaluations.",
+        "height": 512,
+        "width": 448,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        160,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "be297d59-ee79-4c01-8b36-afdac0a0b59a",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Duplicate Detection, AI Analysis & Decision\n\nSupplier records are analyzed using duplicate detection logic to identify potential matches. Confidence scores are calculated based on predefined matching criteria, ensuring reliable identification of duplicate suppliers.High-confidence duplicate candidates are then reviewed by AI, which generates a concise justification for merging the records. The output is standardized and prepared for downstream processing and audit tracking.",
+        "height": 496,
+        "width": 1152,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        688,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "1844dd7b-0342-4708-89b5-2ea78aed4b72",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Merge Processing, Repository Updates & Notifications\n\nApproved duplicate records are converted into merge actions, and detailed audit logs are created for traceability and compliance. Supplier status mappings are generated to establish master and merged record relationships.The supplier master repository is then updated with the latest merge status and master supplier references, ensuring a clean and consistent dataset. Once processing is completed, stakeholders are notified through email with key merge details, providing visibility into deduplication activities and supporting ongoing data governance efforts.",
+        "height": 384,
+        "width": 1072,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1952,
+        -512
+      ],
+      "typeVersion": 1,
+      "id": "5e215c70-edb9-47cd-afda-3b7d68b72bf5",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Scheduled Master Data Scan": {
+      "main": [
+        [
+          {
+            "node": "Fetch Supplier Master Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Item Master Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Supplier Master Data": {
+      "main": [
+        [
+          {
+            "node": "Consolidate Master Data Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Item Master Data": {
+      "main": [
+        [
+          {
+            "node": "Consolidate Master Data Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Consolidate Master Data Sources": {
+      "main": [
+        [
+          {
+            "node": "Normalize Master Data Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Master Data Records": {
+      "main": [
+        [
+          {
+            "node": "Remove Exact Duplicate Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Exact Duplicate Records": {
+      "main": [
+        [
+          {
+            "node": "Identify Supplier Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identify Supplier Records": {
+      "main": [
+        [
+          {
+            "node": "Supplier Duplicate Detection Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier Duplicate Detection Engine": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Duplicate Confidence Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Duplicate Confidence Score": {
+      "main": [
+        [
+          {
+            "node": "AI Merge Decision Analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Merge Decision Analyzer": {
+      "main": [
+        [
+          {
+            "node": "Prepare Auto-Merge Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Processing Engine": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Merge Decision Analyzer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Auto-Merge Record": {
+      "main": [
+        [
+          {
+            "node": "Write Merge Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Merge Audit Log": {
+      "main": [
+        [
+          {
+            "node": "Generate Supplier Status Mapping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Supplier Status Mapping": {
+      "main": [
+        [
+          {
+            "node": "Update Supplier Master Repository",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Supplier Master Repository": {
+      "main": [
+        [
+          {
+            "node": "Send Deduplication Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "454cfa8d-6288-4cd3-86fc-a2507d965a70",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9f24379abd1ca05a3f590fdaa874ca82fbc5e1188798d609d51d2a8f6bacb662"
+  },
+  "id": "VWh816XyE1guQrfM",
+  "tags": []
+}

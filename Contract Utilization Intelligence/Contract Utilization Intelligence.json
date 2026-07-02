@@ -1,0 +1,1281 @@
+{
+  "name": "Contract Utilization Intelligence",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        64
+      ],
+      "id": "0009a678-6d1b-4437-bd2f-747215fcd41b",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "dXrGdYFbpxv7X9gz",
+          "name": "heet-p-grok-model"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 433362720,
+          "mode": "list",
+          "cachedResultName": "Contracts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=433362720"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -128,
+        32
+      ],
+      "id": "7c3bd7e3-157c-4096-a877-46f1301fee02",
+      "name": "Fetch Contracts Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6ad52232-36b0-41a5-a75a-5cd46225fd76",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "active",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "0529a90c-89bc-49a6-8516-edcc4dd3859b",
+              "leftValue": "={{ $json.contract_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        176,
+        32
+      ],
+      "id": "9765d912-6618-4739-891e-289e414050a8",
+      "name": "Filter Active Contracts"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2135188570,
+          "mode": "list",
+          "cachedResultName": "spend",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=2135188570"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -128,
+        320
+      ],
+      "id": "9224f8bf-c2ed-4b8e-b029-588acdfc3e65",
+      "name": "Fetch Spend Data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "efae7fec-1387-4a4e-9b66-76cefc2f5444",
+              "name": "spendId",
+              "value": "={{$json.spend_id}}",
+              "type": "string"
+            },
+            {
+              "id": "ff2e53b7-7d4f-4eee-b567-d2d7e4f366ab",
+              "name": "contractId",
+              "value": "={{$json.contract_id}}",
+              "type": "string"
+            },
+            {
+              "id": "0cf9c4f5-559a-4cec-b4e6-2cb2dbb341c4",
+              "name": "vendor",
+              "value": "={{$json.vendor}}",
+              "type": "string"
+            },
+            {
+              "id": "67f2d1f4-19f3-4ae2-882c-6a53acd1d700",
+              "name": "amount",
+              "value": "={{Number($json.amount)}}",
+              "type": "string"
+            },
+            {
+              "id": "b2b183b1-9f48-4b5e-a742-54f4f3c64cb1",
+              "name": "date",
+              "value": "={{$json.date}}",
+              "type": "string"
+            },
+            {
+              "id": "4a49d8d7-03a8-4bf3-98c6-e606e66fcd33",
+              "name": "category",
+              "value": "={{$json.category}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        176,
+        320
+      ],
+      "id": "9668f3e1-ea50-477d-9b06-e09ad913ef46",
+      "name": "Normalize Spend Data"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "contract_id",
+              "field2": "contractId"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        400,
+        160
+      ],
+      "id": "b9b60be5-0ac2-4ee3-b431-463736944409",
+      "name": "Merge Contract + Spend"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = {};\n\nfor (const item of items) {\n  const contractId = item.json.contract_id;\n  const contractValue = Number(item.json.total_value || 0);\n  const spend = Number(item.json.amount || 0);\n\n  if (!result[contractId]) {\n    result[contractId] = {\n      contractId,\n      totalValue: contractValue,\n      totalSpend: 0\n    };\n  }\n\n  result[contractId].totalSpend += spend;\n}\n\n// Calculate utilization\nreturn Object.values(result).map(r => {\n  return {\n    json: {\n      ...r,\n     utilization: r.totalValue ? Number((r.totalSpend / r.totalValue).toFixed(2)) : 0\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        160
+      ],
+      "id": "ae258e56-0b00-4e35-b48c-6b848d6858ed",
+      "name": "Calculate Utilization"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "96480eb8-a02c-4a3f-a5b8-ae8b4ec00069",
+              "leftValue": "={{ $('Calculate Utilization').item.json.utilization }}",
+              "rightValue": 0.4,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        -64
+      ],
+      "id": "cc6e208a-dc01-4a17-9242-dc3ab7b78744",
+      "name": "Check Low Utilization"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze contract utilization data and provide insights.\n\nContract ID: {{$json.contractId}}\nUtilization: {{$json.utilization}}\n\nGive:\n1. Contract ID\n2. Utilization\n3. Short insight (1 line)\n4. Risk level (Low/Medium/High)\n5. Recommended action\n\nIMPORTANT:\n- Always include Contract ID and Utilization in output\n- Keep exact format:\n\nContract ID: <id>\nUtilization: <value>\nInsight: <text>\nRisk Level: <level>\nRecommended Action: <text>\n\nKeep it concise and business-focused.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1136,
+        -80
+      ],
+      "id": "4e085541-b3e2-46c3-a1c7-b2bebc306a3a",
+      "name": "Generate AI Insights"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const text = item.json.output || \"\";\n\n  const idMatch = text.match(/Contract ID:\\s*(\\w+)/);\n  const utilMatch = text.match(/Utilization:\\s*([\\d.]+)/);\n\n  let utilization = utilMatch ? Number(utilMatch[1]) : 0;\n\n  let risk = \"Low\";\n  if (utilization < 0.4) risk = \"High\";\n  else if (utilization < 0.7) risk = \"Medium\";\n\n  // action from AI\n  let action = \"No action required\";\n  const actionMatch = text.match(/Recommended Action:\\s*([\\s\\S]*)/i);\n  if (actionMatch) action = actionMatch[1].trim();\n\n  return {\n    json: {\n      contractId: idMatch ? idMatch[1] : \"\",\n      utilization,\n      risk,\n      action\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        -80
+      ],
+      "id": "c26438d1-beee-4ef1-ac79-10c1a6d03ef3",
+      "name": "Extract AI Output (Risk & Action)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "afea1a7e-0136-48ff-a47f-44ac3a3383a4",
+              "name": "contractId",
+              "value": "={{ $json.contractId }}",
+              "type": "string"
+            },
+            {
+              "id": "21debe58-22ad-4028-ac88-61a98f744316",
+              "name": "utilization",
+              "value": "={{ $json.utilization }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1712,
+        -80
+      ],
+      "id": "99a64818-44cf-4439-872b-2dbb426dec32",
+      "name": "Prepare Final Output"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 433362720,
+          "mode": "list",
+          "cachedResultName": "Contracts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=433362720"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contract_id": "={{ $json.contractId }}",
+            "utilization ": "={{ $json.utilization }}",
+            "risk": "={{ $json.risk }}",
+            " action ": "={{ $json.action }}",
+            " last_updated": "={{ $now.format(\"yyyy-MM-dd\") }}"
+          },
+          "matchingColumns": [
+            "contract_id"
+          ],
+          "schema": [
+            {
+              "id": "contract_id",
+              "displayName": "contract_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vendor",
+              "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "total_value",
+              "displayName": "total_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "start_date",
+              "displayName": "start_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "end_date",
+              "displayName": "end_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "utilization ",
+              "displayName": "utilization ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "risk",
+              "displayName": "risk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " action ",
+              "displayName": " action ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " last_updated",
+              "displayName": " last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1904,
+        -80
+      ],
+      "id": "77fb0600-e73c-4fa7-b7ce-3cd774ffa6c7",
+      "name": "Update Contract (Low Utilization)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "Low Contract Utilization Alert",
+        "emailType": "text",
+        "message": "=Hello,\n\nThis is an automated alert regarding contract utilization.\n\nContract ID:{{ $json.contract_id }} \nUtilization:{{ $json['utilization '] }} \nRisk Level: {{$json.risk}}\n\nSummary:\nThe contract is currently underutilized and may require attention.\n\nRecommended Action:\n{{ $json[' action '] }}\n\nLast Updated: {{ $json[' last_updated'] }}\n\nPlease review the contract and take appropriate action.\n\nRegards,  \nContract Intelligence System",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2128,
+        -208
+      ],
+      "id": "3081caf6-936d-443c-ad2b-b35c80a4c286",
+      "name": "Send Email Alert (Low Utilization)",
+      "webhookId": "806d9462-a3c6-4fb8-8d19-f4aadd768668",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "heet-p-gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "= *Contract Utilization Alert*\n\nA contract has been identified with low utilization and requires attention.\n\n*Contract Details:*\n• Contract ID: {{ $json.contract_id }}  \n• Utilization: {{ $json['utilization '] }}  \n• Risk Level: {{ $json.risk }} \n\n*Assessment:*  \nThe current utilization level indicates potential inefficiency in contract usage.\n\n*Recommended Action:*  \n{{ $json[' action '] }}\n\n*Last Updated:* {{ $json[' last_updated'] }}\n\nPlease review and take appropriate action.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        2128,
+        48
+      ],
+      "id": "e9a82f7e-a204-44ae-98ad-0eba335d2650",
+      "name": "Send Slack Alert (Low Utilization)",
+      "webhookId": "262cbe47-bd48-4dc0-97b0-4ab2f0279117",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "heet-p-slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "af2fd759-e7ad-459e-86a5-555e9297f0c4",
+              "leftValue": "={{ $('Calculate Utilization').item.json.utilization }}",
+              "rightValue": 0.9,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        544
+      ],
+      "id": "999033c8-3a9b-49f0-b70d-fad739e47867",
+      "name": "Check High Utilization"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 433362720,
+          "mode": "list",
+          "cachedResultName": "Contracts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=433362720"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contract_id": "={{ $('Calculate Utilization').item.json.contractId }}",
+            "status": "inactive",
+            "utilization ": "={{ $('Calculate Utilization').item.json.utilization }}",
+            "risk": "Low",
+            " action ": "Contract has reached near full utilization. Evaluate renewal or extension.",
+            " last_updated": "={{ $now.format(\"yyyy-MM-dd\") }}"
+          },
+          "matchingColumns": [
+            "contract_id"
+          ],
+          "schema": [
+            {
+              "id": "contract_id",
+              "displayName": "contract_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vendor",
+              "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "total_value",
+              "displayName": "total_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "start_date",
+              "displayName": "start_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "end_date",
+              "displayName": "end_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "utilization ",
+              "displayName": "utilization ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "risk",
+              "displayName": "risk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " action ",
+              "displayName": " action ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " last_updated",
+              "displayName": " last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1136,
+        528
+      ],
+      "id": "e67d014c-f8a4-4a47-930c-c39945586b27",
+      "name": "Mark Contract Completed",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "Contract Completed – Action Review Required",
+        "emailType": "text",
+        "message": "=Hello,\n\nThis is to inform you that the following contract has reached near full utilization.\n\nContract ID:{{ $('Calculate Utilization').item.json.contractId }}\nUtilization:{{ $('Calculate Utilization').item.json.utilization }} \n\nSummary:\nThe contract has been effectively utilized and is approaching completion.\n\nRecommended Next Steps:\n• Review contract closure\n• Evaluate renewal or extension if required\n• Plan for replacement contract if needed\n\nLast Updated: {{$now.format(\"yyyy-MM-dd\")}}\n\nRegards,  \nContract Intelligence System",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        448
+      ],
+      "id": "baedb2ff-900c-4741-9562-6c5005cf3b17",
+      "name": "Send Completion Email",
+      "webhookId": "8323407f-627c-4e1f-8d3c-f6138a84f94d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VSuq0CadzInI73CP",
+          "name": "heet-p-gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0AQEPGASKC",
+          "mode": "list",
+          "cachedResultName": "automation"
+        },
+        "text": "=*Contract Completion Notification*\n\nA contract has reached near full utilization.\n\n*Contract Details:*\n• Contract ID: {{ $('Calculate Utilization').item.json.contractId }}  \n• Utilization:{{ $('Calculate Utilization').item.json.utilization }}\n\n*Summary:*  \nThe contract is nearing completion and should be reviewed.\n\n*Next Steps:*  \n• Close contract OR  \n• Initiate renewal/extension  \n\n {{$now.format(\"yyyy-MM-dd\")}}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1456,
+        656
+      ],
+      "id": "18ed8d8d-cd29-408b-8939-599d2de1395b",
+      "name": "Send Completion Slack Alert",
+      "webhookId": "58386f70-01cb-40d7-8af3-c9aa2cdb6b8b",
+      "credentials": {
+        "slackApi": {
+          "id": "PtAqTRINXfUn6wSD",
+          "name": "heet-p-slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60",
+          "mode": "list",
+          "cachedResultName": "n8n meeting notes automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 433362720,
+          "mode": "list",
+          "cachedResultName": "Contracts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Z9JlUPMr00U9k385p64yZbj4VKMDcQVd9AKa6FVXE60/edit#gid=433362720"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contract_id": "={{ $('Calculate Utilization').item.json.contractId }}",
+            "utilization ": "={{ $('Calculate Utilization').item.json.utilization }}",
+            " last_updated": "={{$now.format(\"yyyy-MM-dd\")}}",
+            "risk": " N/A",
+            " action ": "No action required"
+          },
+          "matchingColumns": [
+            "contract_id"
+          ],
+          "schema": [
+            {
+              "id": "contract_id",
+              "displayName": "contract_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "vendor",
+              "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "total_value",
+              "displayName": "total_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "start_date",
+              "displayName": "start_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "end_date",
+              "displayName": "end_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "utilization ",
+              "displayName": "utilization ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "risk",
+              "displayName": "risk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": " action ",
+              "displayName": " action ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": " last_updated",
+              "displayName": " last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1152,
+        720
+      ],
+      "id": "9aa542c5-2c02-45c0-ac0d-7cf6b045bd25",
+      "name": "Update Contract (Normal Utilization)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zUNzjoTT5iilHF6l",
+          "name": "heet-p-google sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Contract Utilization Intelligence\n\n# How It Works\n\nThis workflow automates contract utilization tracking by combining contract data and spend data from Google Sheets. It filters active contracts, merges them with spend records, and calculates utilization based on total spend versus contract value.\nFor low utilization contracts, AI generates insights, risk levels, and recommended actions. These are parsed and updated back into the system, and alerts are sent via email and Slack.For high utilization contracts, the system marks them as completed, updates status, and sends completion notifications.\n\nFor normal utilization, contracts are simply updated with no action required.\nThis ensures continuous monitoring, risk identification, and proactive contract management with minimal manual effort.\n\n# Setup Steps\n\n 1. Configure Data Sources\nConnect Google Sheets for contracts and spend data\n\n 2. Setup Filtering Logic\nEnsure only active and valid contracts are processed\n\n 3. Configure Data Processing\nMerge contract and spend data and calculate utilization\n\n 4. Setup AI Insights\nConnect Groq model and define prompt for insights\n\n 5. Configure Conditional Flows\nSet rules for low, normal, and high utilization\n\n 6. Setup Notifications\nConfigure Gmail and Slack alerts\n\n 7. Test Workflow\nRun workflow and verify utilization, risk, and alerts",
+        "height": 912,
+        "width": 624
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1088,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "794fd130-0830-4bc7-a2cc-382a50d35037",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger & Data Fetch\n\nThe workflow starts on a scheduled trigger and fetches contract and spend data from Google Sheets. This ensures the system continuously monitors contract usage with the latest available data.",
+        "height": 672,
+        "width": 432,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -384,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "6abba6cc-bde1-4c1e-997e-b9410755254f",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Data Validation, Preparation & Processing\n\nFilters only active and valid contracts to avoid incorrect processing. Spend data is normalized into a consistent format and merged with contract data using contract ID.\nFinally, utilization is calculated by comparing total spend against contract value, preparing the dataset for decision-making and further analysis.",
+        "height": 656,
+        "width": 640,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        112,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "839339cb-ee3b-4cd5-98c6-a08a5ebdf803",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Low Utilization Analysis & AI Processing\n\nIdentifies contracts with low utilization based on defined thresholds. These contracts are passed to AI to generate insights, risk levels, and recommended actions.\nThe AI response is then processed and parsed into structured fields such as utilization, risk, and action, making it ready for updates and notifications.",
+        "height": 464,
+        "width": 752,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        864,
+        -272
+      ],
+      "typeVersion": 1,
+      "id": "ccf716c3-f239-4961-bf81-765b59ecf7e6",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Output Formatting & Notifications\n\nFormats the processed AI output into structured fields using a Set node. The contract record is then updated in Google Sheets with utilization, risk, and recommended actions.\n\nFinally, notifications are sent via email and Slack to inform stakeholders about low utilization and required actions.",
+        "height": 608,
+        "width": 672,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1680,
+        -384
+      ],
+      "typeVersion": 1,
+      "id": "ba91bfdc-dba4-455e-8770-56fc0f5d3a29",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## High & Normal Utilization Handling\n\nEvaluates contracts based on utilization thresholds. Contracts with high utilization are marked as completed and their status is updated in Google Sheets. Notifications are sent via email and Slack to initiate contract closure, renewal, or extension.\nContracts with normal utilization are updated in the system with the latest utilization values and timestamps without triggering alerts, ensuring continuous tracking without unnecessary notifications.",
+        "height": 640,
+        "width": 816,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        848,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "3afdb270-1dea-4877-810b-6b757bdba7f3",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -368,
+        144
+      ],
+      "id": "eb48db81-1381-4e1f-ba5f-52f1cef3df1c",
+      "name": "Start Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate AI Insights",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Contracts Data": {
+      "main": [
+        [
+          {
+            "node": "Filter Active Contracts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active Contracts": {
+      "main": [
+        [
+          {
+            "node": "Merge Contract + Spend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Spend Data": {
+      "main": [
+        [
+          {
+            "node": "Normalize Spend Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Spend Data": {
+      "main": [
+        [
+          {
+            "node": "Merge Contract + Spend",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Contract + Spend": {
+      "main": [
+        [
+          {
+            "node": "Calculate Utilization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Utilization": {
+      "main": [
+        [
+          {
+            "node": "Check Low Utilization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Low Utilization": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Insights",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check High Utilization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Insights": {
+      "main": [
+        [
+          {
+            "node": "Extract AI Output (Risk & Action)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract AI Output (Risk & Action)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Final Output": {
+      "main": [
+        [
+          {
+            "node": "Update Contract (Low Utilization)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Contract (Low Utilization)": {
+      "main": [
+        [
+          {
+            "node": "Send Email Alert (Low Utilization)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Slack Alert (Low Utilization)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check High Utilization": {
+      "main": [
+        [
+          {
+            "node": "Mark Contract Completed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Contract (Normal Utilization)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Contract Completed": {
+      "main": [
+        [
+          {
+            "node": "Send Completion Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Completion Slack Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Contracts Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Spend Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "e3b3e233-2f74-4efd-9a99-5268dc7f4637",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9f24379abd1ca05a3f590fdaa874ca82fbc5e1188798d609d51d2a8f6bacb662"
+  },
+  "id": "wVclK6mEgfGzv9Nu",
+  "tags": []
+}
